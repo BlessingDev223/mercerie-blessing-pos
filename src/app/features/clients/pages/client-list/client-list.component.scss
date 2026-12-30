@@ -1,0 +1,22 @@
+.page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16px;
+}
+
+.search-field {
+  width: 350px;
+  display: block;
+  margin-bottom: 16px;
+}
+
+.full-width {
+  width: 100%;
+}
+
+.debt-badge {
+  background: #ffcdd2 !important;
+  color: #b71c1c !important;
+  font-weight: 600;
+}

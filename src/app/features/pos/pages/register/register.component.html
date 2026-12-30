@@ -1,0 +1,175 @@
+<div class="pos-screen">
+  <div class="pos-main">
+    <div style="display: flex; gap: 8px; justify-content: flex-end; margin-bottom: 8px;">
+      <button mat-stroked-button type="button" (click)="openChangePassword()">
+        <mat-icon>key</mat-icon>
+        Mot de passe
+      </button>
+      <button mat-stroked-button type="button" (click)="logout()">
+        <mat-icon>logout</mat-icon>
+        Déconnexion
+      </button>
+    </div>
+
+    <div class="offline-banner" *ngIf="!connectivity.isOnline()">
+      <mat-icon>cloud_off</mat-icon>
+      Mode hors-ligne — les ventes seront synchronisées à la reconnexion
+    </div>
+
+    @if (offlineSale.pendingCount() > 0) {
+      <div class="pending-banner">
+        <mat-icon>sync_problem</mat-icon>
+        {{ offlineSale.pendingCount() }} vente(s) en attente de synchronisation avec le serveur.
+        <button mat-stroked-button (click)="syncNow()">Resynchroniser maintenant</button>
+      </div>
+    }
+
+    <mat-form-field appearance="outline" class="search-field">
+      <mat-label>Rechercher un article (nom, référence, code couleur...)</mat-label>
+      <input
+        matInput
+        [ngModel]="searchQuery()"
+        (ngModelChange)="onSearchInput($event)"
+        placeholder="Ex: DMC 321, ruban satin rouge..."
+        autofocus
+      />
+      <mat-icon matSuffix>search</mat-icon>
+    </mat-form-field>
+
+    @if (searchResults().length > 0) {
+      <mat-list class="search-results">
+        @for (result of searchResults(); track result.variant.id) {
+          <mat-list-item (click)="addToCart(result)">
+            <span matListItemTitle>{{ result.product.name }}</span>
+            <span matListItemLine>
+              {{ result.variant.attributes | json }} — {{ result.variant.unitPrice }} F CFA
+              {{ result.product.sellingUnit === 'METRIC' ? '/ ' + (result.product.metricUnit ?? 'm') : '' }}
+            </span>
+          </mat-list-item>
+        }
+      </mat-list>
+    }
+
+    <!-- Sélection client (CDC 2.4 : fidélité) — optionnelle, la vente peut rester anonyme -->
+    <div class="client-section">
+      @if (selectedClient()) {
+        <div class="selected-client">
+          <mat-icon>person</mat-icon>
+          <span>{{ selectedClient()!.fullName }} — {{ selectedClient()!.loyalty.points }} pts</span>
+          <button mat-icon-button (click)="clearSelectedClient()">
+            <mat-icon>close</mat-icon>
+          </button>
+        </div>
+      } @else {
+        <mat-form-field appearance="outline" class="client-search-field">
+          <mat-label>Client (optionnel — pour la fidélité)</mat-label>
+          <input
+            matInput
+            [ngModel]="clientSearchQuery()"
+            (ngModelChange)="onClientSearchInput($event)"
+            placeholder="Nom ou téléphone du client"
+          />
+          <mat-icon matSuffix>person_search</mat-icon>
+        </mat-form-field>
+
+        @if (clientSearchResults().length > 0) {
+          <mat-list class="search-results">
+            @for (client of clientSearchResults(); track client.id) {
+              <mat-list-item (click)="selectClient(client)">
+                <span matListItemTitle>{{ client.fullName }}</span>
+                <span matListItemLine>{{ client.phone }} — {{ client.loyalty.points }} pts</span>
+              </mat-list-item>
+            }
+          </mat-list>
+        }
+      }
+    </div>
+
+    <h2>Ticket en cours</h2>
+    <mat-list class="cart-lines">
+      @for (line of cartLines(); track line.id) {
+        <mat-list-item>
+          <span matListItemTitle>{{ line.label }}</span>
+          <span matListItemLine>
+            <input
+              class="qty-input"
+              type="number"
+              step="0.01"
+              [ngModel]="line.quantity"
+              (ngModelChange)="updateLineQuantity(line.id, $event)"
+            />
+            x {{ line.unitPrice }} F CFA = {{ line.lineTotal }} F CFA
+          </span>
+          <button mat-icon-button matListItemMeta (click)="removeLine(line.id)">
+            <mat-icon>close</mat-icon>
+          </button>
+        </mat-list-item>
+      }
+    </mat-list>
+
+    <div class="totals">
+      <p>Sous-total : <strong>{{ subtotal() }} F CFA</strong></p>
+      <p>Payé : {{ totalPaid() }} F CFA</p>
+      <p>Restant : <strong>{{ remainingToPay() }} F CFA</strong></p>
+
+      @if (remainingToPay() > 0) {
+        @if (selectedClient()) {
+          <p class="credit-notice">
+            <mat-icon>info</mat-icon>
+            Vente à crédit : {{ remainingToPay() }} F CFA seront enregistrés comme reste dû pour
+            {{ selectedClient()!.fullName }}.
+          </p>
+        } @else {
+          <p class="credit-warning">
+            <mat-icon>warning</mat-icon>
+            Sélectionnez un client pour encaisser un montant partiel (vente à crédit).
+          </p>
+        }
+      }
+    </div>
+
+    @if (saleError()) {
+      <p class="sale-error">
+        <mat-icon>error</mat-icon>
+        {{ saleError() }}
+      </p>
+    }
+
+    <div class="payment-actions">
+      <button mat-stroked-button (click)="addPayment('CASH')">+ Espèces</button>
+      <button mat-stroked-button (click)="addPayment('CARD')">+ Carte</button>
+      <button mat-stroked-button (click)="addPayment('STORE_CREDIT')">+ Avoir</button>
+    </div>
+
+    <div class="main-actions">
+      <button mat-stroked-button (click)="holdCurrentSale()">
+        <mat-icon>pause</mat-icon>
+        Mettre en attente
+      </button>
+      <button mat-flat-button color="primary" [disabled]="!canCompleteSale() || processing()" (click)="completeSale()">
+        {{ isCreditSale() ? 'Encaisser (à crédit)' : 'Encaisser' }}
+      </button>
+    </div>
+  </div>
+
+  <div class="pos-sidebar">
+    <h3>Tickets en attente</h3>
+    <mat-list>
+      @for (sale of heldSales(); track sale.id) {
+        <mat-list-item (click)="resumeHeldSale(sale)">
+          <span matListItemTitle>Ticket #{{ sale.id }}</span>
+          <span matListItemLine>{{ sale.lines.length }} article(s) — {{ sale.total }} F CFA</span>
+          <button
+            mat-icon-button
+            matListItemMeta
+            type="button"
+            matTooltip="Annuler ce ticket"
+            (click)="cancelHeldSale(sale); $event.stopPropagation()"
+          >
+            <mat-icon>delete</mat-icon>
+          </button>
+        </mat-list-item>
+      }
+    </mat-list>
+  </div>
+</div>

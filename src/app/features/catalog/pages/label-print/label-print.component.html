@@ -1,0 +1,80 @@
+<div class="screen-only controls">
+  <a mat-button routerLink="/catalog">
+    <mat-icon>arrow_back</mat-icon>
+    Retour au catalogue
+  </a>
+
+  <h1>Étiquettes — {{ product()?.name }}</h1>
+
+  @if (loading()) {
+    <p>Chargement...</p>
+  } @else if (!product()) {
+    <p>Produit introuvable.</p>
+  } @else {
+    <mat-form-field appearance="outline" class="format-field">
+      <mat-label>Format d'étiquette</mat-label>
+      <mat-select [ngModel]="selectedFormatKey()" (ngModelChange)="selectedFormatKey.set($event)">
+        @for (format of labelFormats; track format.key) {
+          <mat-option [value]="format.key">{{ format.label }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+
+    <table class="variants-table">
+      <thead>
+        <tr>
+          <th>Déclinaison</th>
+          <th>Référence / EAN</th>
+          <th>Nombre d'étiquettes</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (config of configs(); track config.variant.id) {
+          <tr>
+            <td>{{ config.variant.attributes | json }}</td>
+            <td>{{ config.variant.eanCode || config.variant.internalReference }}</td>
+            <td>
+              <input
+                type="number"
+                min="0"
+                class="qty-input"
+                [ngModel]="config.quantity"
+                (ngModelChange)="updateQuantity(config.variant.id, $event)"
+              />
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+
+    <button mat-flat-button color="primary" (click)="print()">
+      <mat-icon>print</mat-icon>
+      Imprimer ({{ flattenedLabels().length }} étiquette(s))
+    </button>
+  }
+</div>
+
+<!-- Zone imprimée uniquement : une étiquette physique par entrée de flattenedLabels() -->
+<div
+  class="print-only labels-sheet"
+  [style.--label-width.mm]="selectedFormat().widthMm"
+  [style.--label-height.mm]="selectedFormat().heightMm"
+>
+  @for (label of flattenedLabels(); track $index) {
+    <div class="label">
+      <div class="label-name">{{ label.product.name }}</div>
+      <div class="label-attrs">
+        @for (attr of label.variant.attributes; track attr.attributeName) {
+          <span>{{ attr.value }}</span>
+        }
+      </div>
+      <app-barcode
+        [value]="barcodeFor(label.variant).value"
+        [format]="barcodeFor(label.variant).format"
+        [height]="22"
+        [fontSize]="9"
+      />
+      <div class="label-price">{{ label.variant.unitPrice }} F CFA</div>
+    </div>
+  }
+</div>

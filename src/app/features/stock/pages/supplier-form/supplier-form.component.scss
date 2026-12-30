@@ -1,0 +1,16 @@
+.section {
+  max-width: 500px;
+  margin-bottom: 16px;
+  padding: 16px;
+}
+
+.full-width {
+  width: 100%;
+  margin-bottom: 8px;
+}
+
+.form-actions {
+  display: flex;
+  justify-content: flex-end;
+  max-width: 500px;
+}

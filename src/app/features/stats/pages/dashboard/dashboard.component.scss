@@ -1,0 +1,94 @@
+.full-width {
+  width: 100%;
+}
+
+.date-field {
+  width: 220px;
+  display: block;
+  margin-bottom: 16px;
+}
+
+.period-tabs {
+  margin-top: 16px;
+}
+
+.tab-content {
+  padding: 16px 0;
+}
+
+.period-label {
+  color: rgba(0, 0, 0, 0.6);
+  margin-bottom: 12px;
+}
+
+.cards-row {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.stat-card {
+  min-width: 220px;
+  flex: 1;
+}
+
+.stat-value {
+  font-size: 1.8rem;
+  font-weight: 600;
+  margin: 4px 0;
+}
+
+.stat-label {
+  color: rgba(0, 0, 0, 0.6);
+  font-size: 0.9rem;
+  margin: 0;
+}
+
+.error {
+  color: #c62828;
+}
+
+.note {
+  margin-top: 24px;
+  color: rgba(0, 0, 0, 0.6);
+  font-size: 0.85rem;
+  max-width: 700px;
+}
+
+.debt-stat-card {
+  cursor: pointer;
+  border-left: 4px solid #c62828;
+  transition: box-shadow 0.15s;
+  margin-bottom: 8px;
+}
+
+.debt-stat-card:hover {
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+}
+
+.debt-period-card {
+  border-left: 4px solid #ef6c00;
+}
+
+.section {
+  margin-top: 16px;
+  padding: 16px;
+  max-width: 500px;
+}
+
+.debt-table {
+  width: 100%;
+  border-collapse: collapse;
+
+  th,
+  td {
+    text-align: left;
+    padding: 8px;
+    border-bottom: 1px solid #eee;
+  }
+}
+
+.due-amount {
+  color: #c62828;
+  font-weight: 600;
+}

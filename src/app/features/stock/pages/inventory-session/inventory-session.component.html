@@ -1,0 +1,106 @@
+<a mat-button routerLink="/stock/inventory">
+  <mat-icon>arrow_back</mat-icon>
+  Retour aux inventaires
+</a>
+
+@if (session()) {
+  <div class="page-header">
+    <h1>
+      Inventaire {{ session()!.type === 'ANNUAL' ? 'annuel' : 'tournant' }}
+      <mat-chip [color]="isClosed() ? undefined : 'accent'">
+        {{ isClosed() ? 'Clôturé' : 'En cours' }}
+      </mat-chip>
+    </h1>
+
+    @if (!isClosed()) {
+      <button mat-flat-button color="primary" [disabled]="closing()" (click)="closeInventory()">
+        <mat-icon>check_circle</mat-icon>
+        Clôturer l'inventaire ({{ session()!.discrepancies.length }} article(s) compté(s))
+      </button>
+    }
+  </div>
+
+  @if (!isClosed()) {
+    <mat-form-field appearance="outline" class="search-field">
+      <mat-label>Rechercher un article à compter (nom, référence, EAN)</mat-label>
+      <input matInput [ngModel]="filterQuery()" (ngModelChange)="filterQuery.set($event)" />
+      <mat-icon matSuffix>search</mat-icon>
+    </mat-form-field>
+
+    @if (loading()) {
+      <p>Chargement du catalogue...</p>
+    } @else if (filteredVariants().length > 0) {
+      <table class="count-table">
+        <thead>
+          <tr>
+            <th>Article</th>
+            <th>Référence</th>
+            <th>Stock théorique</th>
+            <th>Quantité comptée</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (entry of filteredVariants(); track entry.variant.id) {
+            <tr>
+              <td>{{ entry.product.name }} — {{ entry.variant.attributes | json }}</td>
+              <td>{{ entry.variant.internalReference }}</td>
+              <td>{{ entry.variant.stockQuantity }}</td>
+              <td>
+                <input
+                  #countInput
+                  type="number"
+                  step="0.01"
+                  class="count-input"
+                  placeholder="Compté"
+                  (keydown.enter)="recordCount(entry.variant, countInput.valueAsNumber)"
+                />
+                <button mat-icon-button (click)="recordCount(entry.variant, countInput.valueAsNumber)">
+                  <mat-icon>check</mat-icon>
+                </button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+  }
+
+  <h2>Écarts constatés</h2>
+  @if (session()!.discrepancies.length === 0) {
+    <p>Aucun comptage enregistré pour l'instant.</p>
+  } @else {
+    <table mat-table [dataSource]="session()!.discrepancies" class="mat-elevation-z1 full-width">
+      <ng-container matColumnDef="reference">
+        <th mat-header-cell *matHeaderCellDef>Article</th>
+        <td mat-cell *matCellDef="let d">{{ labelFor(d.variantId) }}</td>
+      </ng-container>
+
+      <ng-container matColumnDef="theoretical">
+        <th mat-header-cell *matHeaderCellDef>Stock théorique</th>
+        <td mat-cell *matCellDef="let d">{{ d.theoreticalQuantity }}</td>
+      </ng-container>
+
+      <ng-container matColumnDef="counted">
+        <th mat-header-cell *matHeaderCellDef>Stock compté</th>
+        <td mat-cell *matCellDef="let d">{{ d.countedQuantity }}</td>
+      </ng-container>
+
+      <ng-container matColumnDef="discrepancy">
+        <th mat-header-cell *matHeaderCellDef>Écart</th>
+        <td mat-cell *matCellDef="let d" [class.positive]="d.discrepancy > 0" [class.negative]="d.discrepancy < 0">
+          {{ d.discrepancy > 0 ? '+' : '' }}{{ d.discrepancy }}
+        </td>
+      </ng-container>
+
+      <tr mat-header-row *matHeaderRowDef="discrepancyColumns"></tr>
+      <tr mat-row *matRowDef="let row; columns: discrepancyColumns"></tr>
+    </table>
+  }
+
+  @if (isClosed()) {
+    <p class="note">
+      Les écarts ci-dessus ont été appliqués au stock réel à la clôture de cet inventaire
+      (mouvement de type "Ajustement inventaire" tracé pour chaque variante concernée).
+    </p>
+  }
+}

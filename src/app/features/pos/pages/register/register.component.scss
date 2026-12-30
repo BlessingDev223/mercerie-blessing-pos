@@ -1,0 +1,124 @@
+.pos-screen {
+  display: flex;
+  height: 100%;
+  gap: 16px;
+}
+
+.pos-main {
+  flex: 1;
+  padding: 16px;
+  overflow-y: auto;
+}
+
+.pos-sidebar {
+  width: 280px;
+  border-left: 1px solid #e0e0e0;
+  padding: 16px;
+}
+
+.offline-banner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: #fff3cd;
+  padding: 8px 16px;
+  border-radius: 4px;
+  margin-bottom: 12px;
+}
+
+.search-field {
+  width: 100%;
+  font-size: 1.1rem;
+}
+
+.search-results {
+  border: 1px solid #e0e0e0;
+  border-radius: 4px;
+  margin-bottom: 16px;
+}
+
+.qty-input {
+  width: 70px;
+  margin-right: 8px;
+}
+
+.totals {
+  font-size: 1.1rem;
+  margin: 16px 0;
+}
+
+.payment-actions,
+.main-actions {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 12px;
+  flex-wrap: wrap;
+}
+
+/* Boutons agrandis pour usage tactile (exigence ergonomique CDC 2.2) */
+.pos-screen button {
+  min-height: 48px;
+  font-size: 1rem;
+}
+
+.client-section {
+  margin-bottom: 16px;
+}
+
+.client-search-field {
+  width: 100%;
+}
+
+.selected-client {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: #e8f5e9;
+  padding: 8px 12px;
+  border-radius: 4px;
+}
+
+.credit-notice,
+.credit-warning {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.9rem;
+  padding: 6px 10px;
+  border-radius: 4px;
+  margin-top: 8px;
+}
+
+.credit-notice {
+  background: #e3f2fd;
+  color: #1565c0;
+}
+
+.credit-warning {
+  background: #fff3e0;
+  color: #e65100;
+}
+
+.sale-error {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: #ffebee;
+  color: #c62828;
+  padding: 8px 12px;
+  border-radius: 4px;
+  font-size: 0.9rem;
+  margin: 8px 0;
+}
+
+.pending-banner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: #fff3cd;
+  color: #856404;
+  padding: 8px 12px;
+  border-radius: 4px;
+  margin-bottom: 12px;
+  flex-wrap: wrap;
+}

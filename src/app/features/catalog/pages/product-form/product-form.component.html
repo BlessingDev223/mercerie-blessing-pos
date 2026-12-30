@@ -1,0 +1,131 @@
+<h1>{{ isEditMode() ? 'Modifier le produit' : 'Nouveau produit' }}</h1>
+
+<form [formGroup]="form" (ngSubmit)="submit()">
+  <mat-card class="section">
+    <mat-form-field appearance="outline" class="full-width">
+      <mat-label>Nom du produit</mat-label>
+      <input matInput formControlName="name" />
+    </mat-form-field>
+
+    <mat-form-field appearance="outline" class="full-width">
+      <mat-label>Catégorie</mat-label>
+      <input matInput formControlName="category" />
+    </mat-form-field>
+
+    <mat-form-field appearance="outline" class="full-width">
+      <mat-label>Unité de vente</mat-label>
+      <mat-select formControlName="sellingUnit">
+        <mat-option value="PIECE">À l'unité (boutons, fermetures...)</mat-option>
+        <mat-option value="METRIC">À la découpe (rubans, tissus, élastiques...)</mat-option>
+      </mat-select>
+    </mat-form-field>
+
+    @if (isMetric) {
+      <div class="metric-row">
+        <mat-form-field appearance="outline">
+          <mat-label>Unité affichée</mat-label>
+          <mat-select formControlName="metricUnit">
+            <mat-option value="CM">Centimètres</mat-option>
+            <mat-option value="M">Mètres</mat-option>
+          </mat-select>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline">
+          <mat-label>Incrément de vente minimum</mat-label>
+          <input matInput type="number" step="0.01" formControlName="metricIncrement" />
+        </mat-form-field>
+      </div>
+    }
+  </mat-card>
+
+  <h2>Déclinaisons (variantes)</h2>
+
+  <div formArrayName="variants">
+    @for (variant of variants.controls; track variant; let variantIndex = $index) {
+      <mat-card class="section" [formGroupName]="variantIndex">
+        <div class="variant-header">
+          <h3>Déclinaison #{{ variantIndex + 1 }}</h3>
+          <button mat-icon-button type="button" (click)="removeVariant(variantIndex)">
+            <mat-icon>delete</mat-icon>
+          </button>
+        </div>
+
+        <div class="variant-row">
+          <mat-form-field appearance="outline">
+            <mat-label>Référence interne</mat-label>
+            <input matInput formControlName="internalReference" />
+          </mat-form-field>
+
+          <mat-form-field appearance="outline">
+            <mat-label>Code EAN (optionnel)</mat-label>
+            <input matInput formControlName="eanCode" />
+          </mat-form-field>
+
+          <mat-form-field appearance="outline">
+            <mat-label>Prix unitaire (F CFA{{ isMetric ? ' / unité métrique' : '' }})</mat-label>
+            <input matInput type="number" step="0.01" formControlName="unitPrice" />
+          </mat-form-field>
+
+          <mat-form-field appearance="outline">
+            <mat-label>Stock initial{{ isMetric ? ' (' + (form.get('metricUnit')?.value === 'M' ? 'm' : 'cm') + ')' : '' }}</mat-label>
+            <input matInput type="number" step="0.01" formControlName="stockQuantity" />
+          </mat-form-field>
+        </div>
+
+        <div class="variant-row" formGroupName="stockThresholds">
+          <mat-form-field appearance="outline">
+            <mat-label>Seuil d'alerte</mat-label>
+            <input matInput type="number" formControlName="minThreshold" />
+          </mat-form-field>
+
+          <mat-form-field appearance="outline">
+            <mat-label>Seuil critique</mat-label>
+            <input matInput type="number" formControlName="criticalThreshold" />
+          </mat-form-field>
+        </div>
+
+        <h4>Attributs (couleur, taille, matière...)</h4>
+        <div formArrayName="attributes">
+          @for (attr of getAttributes(variantIndex).controls; track attr; let attrIndex = $index) {
+            <div class="attribute-row" [formGroupName]="attrIndex">
+              <mat-form-field appearance="outline">
+                <mat-label>Attribut</mat-label>
+                <input matInput formControlName="attributeName" placeholder="Ex: Couleur" />
+              </mat-form-field>
+
+              <mat-form-field appearance="outline">
+                <mat-label>Valeur</mat-label>
+                <input matInput formControlName="value" placeholder="Ex: Rouge Cardinal" />
+              </mat-form-field>
+
+              <mat-form-field appearance="outline">
+                <mat-label>Code fabricant</mat-label>
+                <input matInput formControlName="manufacturerCode" placeholder="Ex: DMC 321" />
+              </mat-form-field>
+
+              <button mat-icon-button type="button" (click)="removeAttribute(variantIndex, attrIndex)">
+                <mat-icon>close</mat-icon>
+              </button>
+            </div>
+          }
+        </div>
+
+        <button mat-stroked-button type="button" (click)="addAttribute(variantIndex)">
+          <mat-icon>add</mat-icon>
+          Ajouter un attribut
+        </button>
+      </mat-card>
+    }
+  </div>
+
+  <button mat-stroked-button type="button" (click)="addVariant()" class="add-variant-btn">
+    <mat-icon>add</mat-icon>
+    Ajouter une déclinaison
+  </button>
+
+  <div class="form-actions">
+    <button mat-flat-button color="primary" type="submit" [disabled]="form.invalid || saving()">
+      Enregistrer
+    </button>
+  </div>
+</form>

@@ -1,0 +1,26 @@
+<h1>{{ isEditMode() ? 'Modifier le fournisseur' : 'Nouveau fournisseur' }}</h1>
+
+<form [formGroup]="form" (ngSubmit)="submit()">
+  <mat-card class="section">
+    <mat-form-field appearance="outline" class="full-width">
+      <mat-label>Nom</mat-label>
+      <input matInput formControlName="name" />
+    </mat-form-field>
+
+    <mat-form-field appearance="outline" class="full-width">
+      <mat-label>Email</mat-label>
+      <input matInput type="email" formControlName="email" />
+    </mat-form-field>
+
+    <mat-form-field appearance="outline" class="full-width">
+      <mat-label>Téléphone</mat-label>
+      <input matInput formControlName="phone" />
+    </mat-form-field>
+  </mat-card>
+
+  <div class="form-actions">
+    <button mat-flat-button color="primary" type="submit" [disabled]="form.invalid || saving()">
+      Enregistrer
+    </button>
+  </div>
+</form>

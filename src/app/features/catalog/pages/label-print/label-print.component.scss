@@ -1,0 +1,89 @@
+.print-only {
+  display: none;
+}
+
+.controls {
+  max-width: 700px;
+}
+
+.format-field {
+  width: 280px;
+  display: block;
+  margin-bottom: 16px;
+}
+
+.variants-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-bottom: 24px;
+
+  th,
+  td {
+    text-align: left;
+    padding: 8px;
+    border-bottom: 1px solid #e0e0e0;
+  }
+}
+
+.qty-input {
+  width: 70px;
+  padding: 4px;
+}
+
+/* ---- Mise en page impression ---- */
+@media print {
+  .screen-only {
+    display: none !important;
+  }
+
+  .print-only {
+    display: flex;
+  }
+
+  @page {
+    margin: 5mm;
+  }
+}
+
+.labels-sheet {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2mm;
+}
+
+.label {
+  width: var(--label-width);
+  height: var(--label-height);
+  border: 1px dashed #999;
+  box-sizing: border-box;
+  padding: 1mm;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  break-inside: avoid;
+  font-family: Arial, sans-serif;
+}
+
+.label-name {
+  font-size: 7pt;
+  font-weight: 700;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+.label-attrs {
+  font-size: 6pt;
+  display: flex;
+  gap: 3px;
+  text-align: center;
+}
+
+.label-price {
+  font-size: 8pt;
+  font-weight: 700;
+}

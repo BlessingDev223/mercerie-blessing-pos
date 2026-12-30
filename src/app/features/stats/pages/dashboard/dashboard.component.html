@@ -1,0 +1,201 @@
+<h1>Statistiques</h1>
+
+<!-- Carte Dettes en cours, cliquable, sur toute la largeur -->
+<mat-card class="stat-card debt-stat-card full-width" (click)="toggleDebtDetail()">
+  <mat-card-header>
+    <mat-card-title>Dettes en cours (toutes périodes)</mat-card-title>
+  </mat-card-header>
+  <mat-card-content>
+    <p class="stat-value">{{ totalOutstandingDebt() }} F CFA</p>
+    <p class="stat-label">
+      {{ debtByClient().length }} client(s) concerné(s) —
+      {{ showDebtDetail() ? 'masquer' : 'voir le détail' }}
+    </p>
+  </mat-card-content>
+</mat-card>
+
+@if (showDebtDetail()) {
+  <mat-card class="section">
+    <h3>Détail des créances par client</h3>
+    @if (debtByClient().length === 0) {
+      <p>Aucune créance en cours. 🎉</p>
+    } @else {
+      <table class="debt-table">
+        <thead>
+          <tr>
+            <th>Client</th>
+            <th>Total dû</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (entry of debtByClient(); track entry.clientId) {
+            <tr>
+              <td>
+                <a [routerLink]="['/clients', entry.clientId, 'edit']">{{ entry.clientName }}</a>
+              </td>
+              <td class="due-amount">{{ entry.totalDue }} F CFA</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+  </mat-card>
+}
+
+<mat-tab-group class="period-tabs" animationDuration="0ms">
+  <!-- ================= JOUR ================= -->
+  <mat-tab label="Jour">
+    <div class="tab-content">
+      <mat-form-field appearance="outline" class="date-field">
+        <mat-label>Date</mat-label>
+        <input matInput type="date" [ngModel]="selectedDate()" (ngModelChange)="onDateChange($event)" />
+      </mat-form-field>
+
+      @if (loadingDaily()) {
+        <mat-spinner diameter="32" />
+      } @else if (dailyError()) {
+        <p class="error">{{ dailyError() }}</p>
+      } @else if (dailyReport()) {
+        <div class="cards-row">
+          <mat-card class="stat-card">
+            <mat-card-header><mat-card-title>Ventes</mat-card-title></mat-card-header>
+            <mat-card-content>
+              <p class="stat-value">{{ dailyReport()!.salesCount }}</p>
+              <p class="stat-label">ticket(s) encaissé(s)</p>
+            </mat-card-content>
+          </mat-card>
+
+          <mat-card class="stat-card">
+            <mat-card-header><mat-card-title>Chiffre d'affaires</mat-card-title></mat-card-header>
+            <mat-card-content>
+              <p class="stat-value">{{ dailyReport()!.revenue }} F CFA</p>
+            </mat-card-content>
+          </mat-card>
+
+          <mat-card class="stat-card">
+            <mat-card-header><mat-card-title>Marge nette</mat-card-title></mat-card-header>
+            <mat-card-content>
+              <p class="stat-value">{{ dailyReport()!.netMargin }} F CFA</p>
+              <p class="stat-label">soit {{ dailyMarginRate() }} % du CA</p>
+            </mat-card-content>
+          </mat-card>
+
+          <mat-card class="stat-card debt-period-card">
+            <mat-card-header><mat-card-title>Dettes accordées</mat-card-title></mat-card-header>
+            <mat-card-content>
+              <p class="stat-value">{{ dailyReport()!.totalDebtsGranted }} F CFA</p>
+              <p class="stat-label">ce jour-là</p>
+            </mat-card-content>
+          </mat-card>
+        </div>
+      }
+    </div>
+  </mat-tab>
+
+  <!-- ================= SEMAINE ================= -->
+  <mat-tab label="Semaine">
+    <div class="tab-content">
+      <mat-form-field appearance="outline" class="date-field">
+        <mat-label>Une date dans la semaine</mat-label>
+        <input matInput type="date" [ngModel]="selectedWeekDate()" (ngModelChange)="onWeekDateChange($event)" />
+      </mat-form-field>
+
+      @if (loadingWeekly()) {
+        <mat-spinner diameter="32" />
+      } @else if (weeklyError()) {
+        <p class="error">{{ weeklyError() }}</p>
+      } @else if (weeklyReport()) {
+        <p class="period-label">
+          Semaine du {{ weeklyReport()!.weekStart }} au {{ weeklyReport()!.weekEnd }}
+        </p>
+        <div class="cards-row">
+          <mat-card class="stat-card">
+            <mat-card-header><mat-card-title>Ventes</mat-card-title></mat-card-header>
+            <mat-card-content>
+              <p class="stat-value">{{ weeklyReport()!.salesCount }}</p>
+              <p class="stat-label">ticket(s) encaissé(s)</p>
+            </mat-card-content>
+          </mat-card>
+
+          <mat-card class="stat-card">
+            <mat-card-header><mat-card-title>Chiffre d'affaires</mat-card-title></mat-card-header>
+            <mat-card-content>
+              <p class="stat-value">{{ weeklyReport()!.revenue }} F CFA</p>
+            </mat-card-content>
+          </mat-card>
+
+          <mat-card class="stat-card">
+            <mat-card-header><mat-card-title>Marge nette</mat-card-title></mat-card-header>
+            <mat-card-content>
+              <p class="stat-value">{{ weeklyReport()!.netMargin }} F CFA</p>
+              <p class="stat-label">soit {{ weeklyMarginRate() }} % du CA</p>
+            </mat-card-content>
+          </mat-card>
+
+          <mat-card class="stat-card debt-period-card">
+            <mat-card-header><mat-card-title>Dettes accordées</mat-card-title></mat-card-header>
+            <mat-card-content>
+              <p class="stat-value">{{ weeklyReport()!.totalDebtsGranted }} F CFA</p>
+              <p class="stat-label">cette semaine</p>
+            </mat-card-content>
+          </mat-card>
+        </div>
+      }
+    </div>
+  </mat-tab>
+
+  <!-- ================= MOIS ================= -->
+  <mat-tab label="Mois">
+    <div class="tab-content">
+      <mat-form-field appearance="outline" class="date-field">
+        <mat-label>Mois</mat-label>
+        <input matInput type="month" [ngModel]="selectedMonth()" (ngModelChange)="onMonthChange($event)" />
+      </mat-form-field>
+
+      @if (loadingMonthly()) {
+        <mat-spinner diameter="32" />
+      } @else if (monthlyError()) {
+        <p class="error">{{ monthlyError() }}</p>
+      } @else if (monthlyReport()) {
+        <div class="cards-row">
+          <mat-card class="stat-card">
+            <mat-card-header><mat-card-title>Ventes</mat-card-title></mat-card-header>
+            <mat-card-content>
+              <p class="stat-value">{{ monthlyReport()!.salesCount }}</p>
+              <p class="stat-label">ticket(s) encaissé(s)</p>
+            </mat-card-content>
+          </mat-card>
+
+          <mat-card class="stat-card">
+            <mat-card-header><mat-card-title>Chiffre d'affaires</mat-card-title></mat-card-header>
+            <mat-card-content>
+              <p class="stat-value">{{ monthlyReport()!.revenue }} F CFA</p>
+            </mat-card-content>
+          </mat-card>
+
+          <mat-card class="stat-card">
+            <mat-card-header><mat-card-title>Marge nette</mat-card-title></mat-card-header>
+            <mat-card-content>
+              <p class="stat-value">{{ monthlyReport()!.netMargin }} F CFA</p>
+              <p class="stat-label">soit {{ monthlyMarginRate() }} % du CA</p>
+            </mat-card-content>
+          </mat-card>
+
+          <mat-card class="stat-card debt-period-card">
+            <mat-card-header><mat-card-title>Dettes accordées</mat-card-title></mat-card-header>
+            <mat-card-content>
+              <p class="stat-value">{{ monthlyReport()!.totalDebtsGranted }} F CFA</p>
+              <p class="stat-label">ce mois-ci</p>
+            </mat-card-content>
+          </mat-card>
+        </div>
+      }
+    </div>
+  </mat-tab>
+</mat-tab-group>
+
+<p class="note">
+  Note : la marge nette dépend du prix de revient (<code>costPrice</code>) renseigné sur chaque
+  variante. Les variantes sans coût enregistré sont comptées avec une marge de 0.
+  "Dettes accordées" = montant total mis à crédit sur la période, qu'il ait depuis été remboursé ou non.
+</p>

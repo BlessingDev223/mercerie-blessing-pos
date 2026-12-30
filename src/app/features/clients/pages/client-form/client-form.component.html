@@ -1,0 +1,87 @@
+<h1>{{ isEditMode() ? 'Modifier le client' : 'Nouveau client' }}</h1>
+
+<form [formGroup]="form" (ngSubmit)="submit()">
+  <mat-card class="section">
+    <mat-form-field appearance="outline" class="full-width">
+      <mat-label>Nom complet</mat-label>
+      <input matInput formControlName="fullName" />
+    </mat-form-field>
+
+    <mat-form-field appearance="outline" class="full-width">
+      <mat-label>Téléphone</mat-label>
+      <input matInput formControlName="phone" />
+    </mat-form-field>
+
+    <mat-form-field appearance="outline" class="full-width">
+      <mat-label>Email</mat-label>
+      <input matInput type="email" formControlName="email" />
+    </mat-form-field>
+
+    <mat-checkbox formControlName="isProfessional">
+      Client professionnel (couturière, atelier...)
+    </mat-checkbox>
+  </mat-card>
+
+  @if (loyalty()) {
+    <mat-card class="section loyalty-card">
+      <h3>Fidélité (lecture seule)</h3>
+      <p>Total dépensé : <strong>{{ loyalty()!.totalSpent }} F CFA</strong></p>
+      <p>Métrage acheté : <strong>{{ loyalty()!.totalMetersPurchased }} m</strong></p>
+      <p>Points : <strong>{{ loyalty()!.points }} pts</strong></p>
+      <p class="note">Ces valeurs se mettent à jour automatiquement à chaque vente rattachée à ce client.</p>
+    </mat-card>
+  }
+
+  @if (isEditMode() && debts().length > 0) {
+    <mat-card class="section debt-card">
+      <h3>
+        <mat-icon>warning</mat-icon>
+        Dettes en cours
+      </h3>
+
+      @if (debtError()) {
+        <p class="error">{{ debtError() }}</p>
+      }
+
+      <mat-list>
+        @for (entry of debts(); track entry.sale.id) {
+          <mat-list-item class="debt-item">
+            <span matListItemTitle>
+              Ticket #{{ entry.sale.id.slice(0, 8) }} — {{ entry.sale.completedAt | date: 'dd/MM/yyyy' }}
+            </span>
+            <span matListItemLine>
+              Total : {{ entry.sale.total }} F CFA · Payé : {{ entry.sale.totalPaid }} F CFA ·
+              <strong>Reste dû : {{ entry.sale.amountDue }} F CFA</strong>
+            </span>
+            <div matListItemMeta class="payment-input-group">
+              <input
+                type="number"
+                step="0.01"
+                [max]="entry.sale.amountDue"
+                placeholder="Montant versé"
+                class="payment-input"
+                [ngModel]="paymentAmountFor(entry.sale.id)"
+                (ngModelChange)="setPaymentAmount(entry.sale.id, $event)"
+                [ngModelOptions]="{ standalone: true }"
+              />
+              <button
+                mat-stroked-button
+                color="primary"
+                [disabled]="recordingPaymentFor() === entry.sale.id"
+                (click)="recordPayment(entry.sale.id)"
+              >
+                Enregistrer
+              </button>
+            </div>
+          </mat-list-item>
+        }
+      </mat-list>
+    </mat-card>
+  }
+
+  <div class="form-actions">
+    <button mat-flat-button color="primary" type="submit" [disabled]="form.invalid || saving()">
+      Enregistrer
+    </button>
+  </div>
+</form>

@@ -1,0 +1,65 @@
+<div class="page-header">
+  <a mat-button routerLink="/stock">
+    <mat-icon>arrow_back</mat-icon>
+    Retour au stock
+  </a>
+  <h1>Inventaires</h1>
+  <div class="start-actions">
+    <button mat-stroked-button [disabled]="starting()" (click)="startInventory('ROTATING')">
+      Démarrer un inventaire tournant
+    </button>
+    <button mat-flat-button color="primary" [disabled]="starting()" (click)="startInventory('ANNUAL')">
+      Démarrer un inventaire annuel
+    </button>
+  </div>
+</div>
+
+@if (loading()) {
+  <p>Chargement...</p>
+} @else {
+  <table mat-table [dataSource]="sessions()" class="mat-elevation-z1 full-width">
+    <ng-container matColumnDef="type">
+      <th mat-header-cell *matHeaderCellDef>Type</th>
+      <td mat-cell *matCellDef="let session">
+        {{ session.type === 'ANNUAL' ? 'Annuel' : 'Tournant' }}
+      </td>
+    </ng-container>
+
+    <ng-container matColumnDef="status">
+      <th mat-header-cell *matHeaderCellDef>Statut</th>
+      <td mat-cell *matCellDef="let session">
+        <mat-chip [color]="session.status === 'IN_PROGRESS' ? 'accent' : undefined">
+          {{ session.status === 'IN_PROGRESS' ? 'En cours' : 'Clôturé' }}
+        </mat-chip>
+      </td>
+    </ng-container>
+
+    <ng-container matColumnDef="startedAt">
+      <th mat-header-cell *matHeaderCellDef>Démarré le</th>
+      <td mat-cell *matCellDef="let session">{{ session.startedAt | date: 'dd/MM/yyyy HH:mm' }}</td>
+    </ng-container>
+
+    <ng-container matColumnDef="closedAt">
+      <th mat-header-cell *matHeaderCellDef>Clôturé le</th>
+      <td mat-cell *matCellDef="let session">
+        {{ session.closedAt ? (session.closedAt | date: 'dd/MM/yyyy HH:mm') : '—' }}
+      </td>
+    </ng-container>
+
+    <ng-container matColumnDef="actions">
+      <th mat-header-cell *matHeaderCellDef></th>
+      <td mat-cell *matCellDef="let session">
+        <a mat-button [routerLink]="[session.id]">
+          {{ session.status === 'IN_PROGRESS' ? 'Continuer' : 'Voir le rapport' }}
+        </a>
+      </td>
+    </ng-container>
+
+    <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+    <tr mat-row *matRowDef="let row; columns: displayedColumns"></tr>
+  </table>
+
+  @if (sessions().length === 0) {
+    <p>Aucun inventaire pour l'instant.</p>
+  }
+}

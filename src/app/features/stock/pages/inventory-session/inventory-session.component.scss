@@ -1,0 +1,54 @@
+.page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin: 16px 0;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.search-field {
+  width: 100%;
+  max-width: 500px;
+  display: block;
+  margin-bottom: 16px;
+}
+
+.count-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-bottom: 24px;
+
+  th,
+  td {
+    text-align: left;
+    padding: 8px;
+    border-bottom: 1px solid #e0e0e0;
+  }
+}
+
+.count-input {
+  width: 90px;
+  padding: 4px;
+  margin-right: 4px;
+}
+
+.full-width {
+  width: 100%;
+}
+
+.positive {
+  color: #2e7d32;
+  font-weight: 600;
+}
+
+.negative {
+  color: #c62828;
+  font-weight: 600;
+}
+
+.note {
+  margin-top: 16px;
+  color: rgba(0, 0, 0, 0.6);
+  font-size: 0.85rem;
+}

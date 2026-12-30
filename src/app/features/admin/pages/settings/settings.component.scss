@@ -1,0 +1,31 @@
+.section {
+  max-width: 900px;
+  margin-bottom: 24px;
+  padding: 8px;
+}
+
+.create-form {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+  align-items: flex-start;
+}
+
+.full-width {
+  width: 100%;
+}
+
+.role-select {
+  width: 160px;
+}
+
+.you-badge {
+  color: rgba(0, 0, 0, 0.5);
+  font-size: 0.8rem;
+  margin-left: 4px;
+}
+
+.error {
+  color: #c62828;
+  margin-top: 8px;
+}

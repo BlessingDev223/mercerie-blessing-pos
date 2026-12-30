@@ -1,0 +1,53 @@
+<div class="page-header">
+  <h1>Catalogue</h1>
+  <button mat-flat-button color="primary" routerLink="new">
+    <mat-icon>add</mat-icon>
+    Nouveau produit
+  </button>
+</div>
+
+@if (loading()) {
+  <p>Chargement...</p>
+} @else {
+  <table mat-table [dataSource]="products()" class="mat-elevation-z1 full-width">
+    <ng-container matColumnDef="name">
+      <th mat-header-cell *matHeaderCellDef>Nom</th>
+      <td mat-cell *matCellDef="let product">{{ product.name }}</td>
+    </ng-container>
+
+    <ng-container matColumnDef="category">
+      <th mat-header-cell *matHeaderCellDef>Catégorie</th>
+      <td mat-cell *matCellDef="let product">{{ product.category }}</td>
+    </ng-container>
+
+    <ng-container matColumnDef="sellingUnit">
+      <th mat-header-cell *matHeaderCellDef>Unité de vente</th>
+      <td mat-cell *matCellDef="let product">
+        <mat-chip>{{ product.sellingUnit === 'METRIC' ? 'À la découpe' : 'À l\'unité' }}</mat-chip>
+      </td>
+    </ng-container>
+
+    <ng-container matColumnDef="variantsCount">
+      <th mat-header-cell *matHeaderCellDef>Déclinaisons</th>
+      <td mat-cell *matCellDef="let product">{{ product.variants.length }}</td>
+    </ng-container>
+
+    <ng-container matColumnDef="actions">
+      <th mat-header-cell *matHeaderCellDef></th>
+      <td mat-cell *matCellDef="let product">
+        <button mat-icon-button [routerLink]="[product.id, 'edit']">
+          <mat-icon>edit</mat-icon>
+        </button>
+        <button mat-icon-button [routerLink]="[product.id, 'labels']" matTooltip="Imprimer les étiquettes">
+          <mat-icon>sell</mat-icon>
+        </button>
+        <button mat-icon-button (click)="deleteProduct(product)">
+          <mat-icon>delete</mat-icon>
+        </button>
+      </td>
+    </ng-container>
+
+    <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+    <tr mat-row *matRowDef="let row; columns: displayedColumns"></tr>
+  </table>
+}
