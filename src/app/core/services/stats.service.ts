@@ -2,6 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { ApiService } from './api.service';
 import { DailySalesReport, WeeklySalesReport, MonthlySalesReport } from '@core/models/stats.model';
+import { AccountActivity } from '@core/models/account-activity.model';
 
 @Injectable({ providedIn: 'root' })
 export class StatsService {
@@ -20,5 +21,10 @@ export class StatsService {
   /** Mois calendaire complet */
   getMonthlyReport(year: number, month: number): Observable<MonthlySalesReport> {
     return this.api.get<MonthlySalesReport>('stats/monthly', { year, month });
+  }
+
+  /** Ventes, dettes, versements et remboursements par compte utilisateur */
+  getAccountsActivity(): Observable<AccountActivity[]> {
+    return this.api.get<AccountActivity[]>('stats/accounts-activity');
   }
 }

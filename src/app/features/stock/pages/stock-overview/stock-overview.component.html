@@ -1,6 +1,10 @@
 <div class="page-header">
   <h1>Stock &amp; Fournisseurs</h1>
   <div class="nav-actions">
+    <a mat-stroked-button routerLink="movements">
+      <mat-icon>swap_vert</mat-icon>
+      Mouvements / ajustements
+    </a>
     <a mat-stroked-button routerLink="suppliers">
       <mat-icon>local_shipping</mat-icon>
       Fournisseurs
@@ -12,7 +16,14 @@
   </div>
 </div>
 
-<mat-card>
+@if (errorMessage()) {
+  <p class="message error">{{ errorMessage() }}</p>
+}
+@if (successMessage()) {
+  <p class="message success">{{ successMessage() }}</p>
+}
+
+<mat-card class="section-card">
   <mat-card-header>
     <mat-card-title>Propositions de commande automatiques</mat-card-title>
   </mat-card-header>
@@ -20,16 +31,107 @@
     @if (suggestedOrders().length === 0) {
       <p>Aucune proposition de commande en attente.</p>
     } @else {
-      <mat-list>
-        @for (order of suggestedOrders(); track order.id) {
-          <mat-list-item>
-            <span matListItemTitle>Commande fournisseur #{{ order.id }} — {{ order.lines.length }} article(s)</span>
-            <button mat-stroked-button matListItemMeta (click)="confirmOrder(order)">
-              Valider et envoyer
-            </button>
-          </mat-list-item>
-        }
-      </mat-list>
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Fournisseur</th>
+            <th>Articles</th>
+            <th>Statut</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (order of suggestedOrders(); track order.id) {
+            <tr>
+              <td>{{ supplierName(order.supplierId) }}</td>
+              <td>
+                @for (line of order.lines; track line.variantId) {
+                  <div>{{ variantLabel(line.variantId) }} — {{ line.quantityOrdered }} × {{ line.unitCost }} F CFA</div>
+                }
+              </td>
+              <td>{{ statusLabel(order.status) }}</td>
+              <td>
+                <button mat-stroked-button type="button" (click)="confirmOrder(order)">
+                  Valider et envoyer
+                </button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+  </mat-card-content>
+</mat-card>
+
+<mat-card class="section-card">
+  <mat-card-header>
+    <mat-card-title>Commandes fournisseurs à réceptionner</mat-card-title>
+  </mat-card-header>
+  <mat-card-content>
+    @if (orders().length === 0) {
+      <p>Aucune commande.</p>
+    } @else {
+      @for (order of orders(); track order.id) {
+        <div class="order-block">
+          <div class="order-header">
+            <strong>Commande #{{ order.id.slice(0, 8).toUpperCase() }}</strong>
+            <span>{{ supplierName(order.supplierId) }}</span>
+            <span class="status">{{ statusLabel(order.status) }}</span>
+          </div>
+
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Article</th>
+                <th>Commandé</th>
+                <th>Déjà reçu</th>
+                <th>Reliquat</th>
+                <th>Quantité à réceptionner</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (line of order.lines; track line.variantId) {
+                <tr>
+                  <td>{{ variantLabel(line.variantId) }}</td>
+                  <td>{{ line.quantityOrdered }}</td>
+                  <td>{{ line.quantityReceived }}</td>
+                  <td>{{ remaining(line) }}</td>
+                  <td>
+                    @if (isReceivable(order) && remaining(line) > 0) {
+                      <input
+                        class="qty-input"
+                        type="number"
+                        min="0"
+                        step="0.01"
+                        [max]="remaining(line)"
+                        [ngModel]="receiveQty[lineKey(order.id, line.variantId)]"
+                        (ngModelChange)="receiveQty[lineKey(order.id, line.variantId)] = $event"
+                      />
+                    } @else {
+                      <span>—</span>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+
+          @if (isReceivable(order)) {
+            <div class="order-actions">
+              <button
+                mat-flat-button
+                color="primary"
+                type="button"
+                [disabled]="receiving() === order.id"
+                (click)="receiveOrder(order)"
+              >
+                <mat-icon>inventory</mat-icon>
+                Réceptionner
+              </button>
+            </div>
+          }
+        </div>
+      }
     }
   </mat-card-content>
 </mat-card>

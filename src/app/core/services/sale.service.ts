@@ -7,6 +7,11 @@ import { Sale, SaleUpsertDto } from '@core/models/sale.model';
 export class SaleService {
   private readonly api = inject(ApiService);
 
+  /** Historique des ventes finalisées (ADMIN). */
+  list(): Observable<Sale[]> {
+    return this.api.get<Sale[]>('sales');
+  }
+
   /** Finalise une vente. clientGeneratedId sert de clé d'idempotence côté NestJS
    * pour éviter les doublons lors de la synchronisation offline -> online. */
   complete(dto: SaleUpsertDto): Observable<Sale> {

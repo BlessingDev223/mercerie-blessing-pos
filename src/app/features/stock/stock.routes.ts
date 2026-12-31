@@ -7,6 +7,13 @@ export const STOCK_ROUTES: Routes = [
       import('./pages/stock-overview/stock-overview.component').then((m) => m.StockOverviewComponent),
   },
   {
+    path: 'movements',
+    loadComponent: () =>
+      import('./pages/stock-movements/stock-movements.component').then(
+        (m) => m.StockMovementsComponent,
+      ),
+  },
+  {
     path: 'suppliers',
     loadComponent: () =>
       import('./pages/supplier-list/supplier-list.component').then((m) => m.SupplierListComponent),

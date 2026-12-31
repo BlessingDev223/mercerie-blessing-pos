@@ -5,3 +5,6 @@ coverage/
 .env
 
 *.log
+
+desktop-staging/
+release-desktop/

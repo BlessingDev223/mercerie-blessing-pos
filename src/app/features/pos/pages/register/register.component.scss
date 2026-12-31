@@ -16,15 +16,6 @@
   padding: 16px;
 }
 
-.offline-banner {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  background: #fff3cd;
-  padding: 8px 16px;
-  border-radius: 4px;
-  margin-bottom: 12px;
-}
 
 .search-field {
   width: 100%;
@@ -42,12 +33,27 @@
   margin-right: 8px;
 }
 
+.payment-section {
+  margin: 16px 0 8px;
+}
+
+.paid-field {
+  width: 100%;
+  max-width: 420px;
+  font-size: 1.1rem;
+}
+
+.paid-hint {
+  font-size: 0.9rem;
+  color: #555;
+  margin: 0 0 8px;
+}
+
 .totals {
   font-size: 1.1rem;
   margin: 16px 0;
 }
 
-.payment-actions,
 .main-actions {
   display: flex;
   gap: 12px;
@@ -111,14 +117,43 @@
   margin: 8px 0;
 }
 
-.pending-banner {
+
+.receipt-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.45);
   display: flex;
   align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  padding: 16px;
+}
+
+.receipt-dialog {
+  max-height: 92vh;
+  overflow-y: auto;
+  padding: 8px;
+}
+
+.receipt-actions {
+  display: flex;
+  justify-content: flex-end;
   gap: 8px;
-  background: #fff3cd;
-  color: #856404;
-  padding: 8px 12px;
-  border-radius: 4px;
-  margin-bottom: 12px;
-  flex-wrap: wrap;
+  padding: 8px 16px 16px;
+}
+
+.print-only {
+  display: none;
+}
+
+@media print {
+  .pos-screen,
+  .receipt-overlay,
+  .screen-only {
+    display: none !important;
+  }
+
+  .print-only {
+    display: block !important;
+  }
 }

@@ -1,0 +1,232 @@
+<div class="page-header">
+  <div>
+    <h1>Activité des comptes</h1>
+    <p class="subtitle">Ventes, dettes accordées, encaissements et remboursements par compte utilisateur.</p>
+  </div>
+  <mat-form-field appearance="outline" class="search-field">
+    <mat-label>Rechercher un compte</mat-label>
+    <input matInput [ngModel]="searchQuery()" (ngModelChange)="onSearch($event)" placeholder="Nom, identifiant, rôle" />
+    <mat-icon matSuffix>search</mat-icon>
+  </mat-form-field>
+</div>
+
+@if (errorMessage()) {
+  <p class="message error">{{ errorMessage() }}</p>
+}
+
+@if (loading()) {
+  <mat-spinner diameter="36"></mat-spinner>
+} @else {
+  <div class="table-wrapper">
+    <table class="accounts-table">
+      <thead>
+        <tr>
+          <th>Compte</th>
+          <th>Ventes</th>
+          <th>Total ventes</th>
+          <th>Net après remb.</th>
+          <th>Dettes accordées</th>
+          <th>Reste dû actuel</th>
+          <th>Encaissements dettes</th>
+          <th>Remboursements</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (account of filteredAccounts(); track account.user.id) {
+          <tr [class.selected]="selectedUserId() === account.user.id">
+            <td>
+              <strong>{{ account.user.fullName }}</strong>
+              <div class="muted">{{ account.user.username }} · {{ roleLabel(account.user.role) }}</div>
+              @if (!account.user.active) {
+                <span class="inactive">Inactif</span>
+              }
+            </td>
+            <td>{{ account.summary.salesCount }}</td>
+            <td>{{ account.summary.grossSales }} F CFA</td>
+            <td>{{ account.summary.netSales }} F CFA</td>
+            <td>{{ account.summary.debtsGranted }} F CFA</td>
+            <td class="due">{{ account.summary.outstandingDebt }} F CFA</td>
+            <td>
+              {{ account.summary.debtPaymentsCollected }} F CFA
+              <div class="muted">{{ account.summary.debtPaymentsCount }} versement(s)</div>
+            </td>
+            <td>
+              {{ account.summary.refundedAmount }} F CFA
+              <div class="muted">{{ account.summary.refundsCount }} opération(s)</div>
+            </td>
+            <td>
+              <button mat-stroked-button type="button" (click)="selectAccount(account)">
+                <mat-icon>visibility</mat-icon>
+                Détail
+              </button>
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+
+  @if (filteredAccounts().length === 0) {
+    <p>Aucun compte trouvé.</p>
+  }
+}
+
+@if (selectedAccount(); as account) {
+  <mat-card class="detail-card">
+    <mat-card-header>
+      <mat-card-title>
+        {{ account.user.fullName }} — {{ account.user.username }} ({{ roleLabel(account.user.role) }})
+      </mat-card-title>
+      <button mat-icon-button type="button" (click)="closeDetail()">
+        <mat-icon>close</mat-icon>
+      </button>
+    </mat-card-header>
+    <mat-card-content>
+      <div class="summary-grid">
+        <div><span>Ventes</span><strong>{{ account.summary.salesCount }}</strong></div>
+        <div><span>Total ventes</span><strong>{{ account.summary.grossSales }} F CFA</strong></div>
+        <div><span>Net après remb.</span><strong>{{ account.summary.netSales }} F CFA</strong></div>
+        <div><span>Encaissé à la vente</span><strong>{{ account.summary.collectedAtSale }} F CFA</strong></div>
+        <div><span>Dettes accordées</span><strong>{{ account.summary.debtsGranted }} F CFA</strong></div>
+        <div><span>Reste dû actuel</span><strong class="due">{{ account.summary.outstandingDebt }} F CFA</strong></div>
+        <div><span>Dettes encaissées</span><strong>{{ account.summary.debtPaymentsCollected }} F CFA</strong></div>
+        <div><span>Remboursements</span><strong>{{ account.summary.refundedAmount }} F CFA</strong></div>
+      </div>
+
+      <h3>Ventes effectuées avec ce compte</h3>
+      @if (account.sales.length === 0) {
+        <p class="muted">Aucune vente pour ce compte.</p>
+      } @else {
+        <div class="table-wrapper">
+          <table class="detail-table">
+            <thead>
+              <tr>
+                <th>Ticket</th>
+                <th>Date</th>
+                <th>Client</th>
+                <th>Total</th>
+                <th>Payé à la vente</th>
+                <th>Dette accordée</th>
+                <th>Reste dû</th>
+                <th>Remboursé</th>
+                <th>Statut</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (sale of account.sales; track sale.id) {
+                <tr>
+                  <td>#{{ sale.id.slice(0, 8).toUpperCase() }}</td>
+                  <td>{{ dateLabel(sale.date) }}</td>
+                  <td>{{ sale.clientName ?? 'Client anonyme' }}</td>
+                  <td>{{ sale.total }} F CFA</td>
+                  <td>{{ sale.initialPaid }} F CFA</td>
+                  <td>{{ sale.debtGranted }} F CFA</td>
+                  <td>{{ sale.amountDue }} F CFA</td>
+                  <td>{{ sale.refundedAmount }} F CFA</td>
+                  <td>{{ statusLabel(sale.status) }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+
+      <h3>Dettes accordées avec ce compte</h3>
+      @if (selectedDebtSales().length === 0) {
+        <p class="muted">Aucune dette accordée par ce compte.</p>
+      } @else {
+        <div class="table-wrapper">
+          <table class="detail-table">
+            <thead>
+              <tr>
+                <th>Ticket</th>
+                <th>Date</th>
+                <th>Client</th>
+                <th>Total vente</th>
+                <th>Payé à la vente</th>
+                <th>Dette accordée</th>
+                <th>Reste dû</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (sale of selectedDebtSales(); track sale.id) {
+                <tr>
+                  <td>#{{ sale.id.slice(0, 8).toUpperCase() }}</td>
+                  <td>{{ dateLabel(sale.date) }}</td>
+                  <td>{{ sale.clientName ?? 'Client anonyme' }}</td>
+                  <td>{{ sale.total }} F CFA</td>
+                  <td>{{ sale.initialPaid }} F CFA</td>
+                  <td>{{ sale.debtGranted }} F CFA</td>
+                  <td class="due">{{ sale.amountDue }} F CFA</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+
+      <h3>Versements sur dettes encaissés par ce compte</h3>
+      @if (account.debtPayments.length === 0) {
+        <p class="muted">Aucun encaissement de dette pour ce compte.</p>
+      } @else {
+        <div class="table-wrapper">
+          <table class="detail-table">
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Ticket</th>
+                <th>Client</th>
+                <th>Montant</th>
+                <th>Note</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (payment of account.debtPayments; track payment.id) {
+                <tr>
+                  <td>{{ dateLabel(payment.date) }}</td>
+                  <td>#{{ payment.saleId.slice(0, 8).toUpperCase() }}</td>
+                  <td>{{ payment.clientName ?? 'Client inconnu' }}</td>
+                  <td>{{ payment.amount }} F CFA</td>
+                  <td>{{ payment.note || '—' }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+
+      <h3>Remboursements effectués par ce compte</h3>
+      @if (account.refunds.length === 0) {
+        <p class="muted">Aucun remboursement pour ce compte.</p>
+      } @else {
+        <div class="table-wrapper">
+          <table class="detail-table">
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Ticket</th>
+                <th>Client</th>
+                <th>Quantité rendue</th>
+                <th>Montant estimé</th>
+                <th>Note</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (refund of account.refunds; track refund.id) {
+                <tr>
+                  <td>{{ dateLabel(refund.date) }}</td>
+                  <td>#{{ refund.saleId?.slice(0, 8)?.toUpperCase() || '—' }}</td>
+                  <td>{{ refund.clientName ?? 'Client inconnu' }}</td>
+                  <td>{{ refund.quantity }}</td>
+                  <td>{{ refund.amount }} F CFA</td>
+                  <td>{{ refund.note || '—' }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </mat-card-content>
+  </mat-card>
+}

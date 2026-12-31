@@ -1,6 +1,16 @@
 <div class="pos-screen">
   <div class="pos-main">
     <div style="display: flex; gap: 8px; justify-content: flex-end; margin-bottom: 8px;">
+      @if (authService.isAdmin()) {
+        <button mat-stroked-button type="button" routerLink="/catalog">
+          <mat-icon>arrow_back</mat-icon>
+          Accueil
+        </button>
+      }
+      <button mat-stroked-button type="button" routerLink="/clients">
+        <mat-icon>people</mat-icon>
+        Clients
+      </button>
       <button mat-stroked-button type="button" (click)="openChangePassword()">
         <mat-icon>key</mat-icon>
         Mot de passe
@@ -10,19 +20,6 @@
         Déconnexion
       </button>
     </div>
-
-    <div class="offline-banner" *ngIf="!connectivity.isOnline()">
-      <mat-icon>cloud_off</mat-icon>
-      Mode hors-ligne — les ventes seront synchronisées à la reconnexion
-    </div>
-
-    @if (offlineSale.pendingCount() > 0) {
-      <div class="pending-banner">
-        <mat-icon>sync_problem</mat-icon>
-        {{ offlineSale.pendingCount() }} vente(s) en attente de synchronisation avec le serveur.
-        <button mat-stroked-button (click)="syncNow()">Resynchroniser maintenant</button>
-      </div>
-    }
 
     <mat-form-field appearance="outline" class="search-field">
       <mat-label>Rechercher un article (nom, référence, code couleur...)</mat-label>
@@ -62,7 +59,7 @@
         </div>
       } @else {
         <mat-form-field appearance="outline" class="client-search-field">
-          <mat-label>Client (optionnel — pour la fidélité)</mat-label>
+          <mat-label>Client (optionnel — fidélité / dette)</mat-label>
           <input
             matInput
             [ngModel]="clientSearchQuery()"
@@ -107,10 +104,37 @@
       }
     </mat-list>
 
+    <div class="payment-section">
+      <mat-form-field appearance="outline" class="paid-field">
+        <mat-label>Montant payé maintenant</mat-label>
+        <input
+          matInput
+          type="number"
+          min="0"
+          step="1"
+          [ngModel]="amountPaidInput()"
+          (ngModelChange)="onAmountPaidChange($event)"
+          [placeholder]="'Tout payer : ' + subtotal() + ' F CFA'"
+        />
+        <span matSuffix>F CFA</span>
+      </mat-form-field>
+      <p class="paid-hint">
+        Laissez vide pour encaisser la totalité. Saisissez un montant inférieur pour mettre le reste en dette
+        (un client doit être sélectionné).
+      </p>
+    </div>
+
     <div class="totals">
       <p>Sous-total : <strong>{{ subtotal() }} F CFA</strong></p>
       <p>Payé : {{ totalPaid() }} F CFA</p>
       <p>Restant : <strong>{{ remainingToPay() }} F CFA</strong></p>
+
+      @if (amountPaidError()) {
+        <p class="sale-error">
+          <mat-icon>error</mat-icon>
+          {{ amountPaidError() }}
+        </p>
+      }
 
       @if (remainingToPay() > 0) {
         @if (selectedClient()) {
@@ -135,19 +159,13 @@
       </p>
     }
 
-    <div class="payment-actions">
-      <button mat-stroked-button (click)="addPayment('CASH')">+ Espèces</button>
-      <button mat-stroked-button (click)="addPayment('CARD')">+ Carte</button>
-      <button mat-stroked-button (click)="addPayment('STORE_CREDIT')">+ Avoir</button>
-    </div>
-
     <div class="main-actions">
       <button mat-stroked-button (click)="holdCurrentSale()">
         <mat-icon>pause</mat-icon>
         Mettre en attente
       </button>
       <button mat-flat-button color="primary" [disabled]="!canCompleteSale() || processing()" (click)="completeSale()">
-        {{ isCreditSale() ? 'Encaisser (à crédit)' : 'Encaisser' }}
+        {{ isCreditSale() ? 'Encaisser et enregistrer la dette' : 'Encaisser' }}
       </button>
     </div>
   </div>
@@ -173,3 +191,37 @@
     </mat-list>
   </div>
 </div>
+
+@if (lastCompletedSale(); as sale) {
+  <div class="receipt-overlay screen-only">
+    <mat-card class="receipt-dialog">
+      <mat-card-header>
+        <mat-card-title>Vente enregistrée</mat-card-title>
+      </mat-card-header>
+      <mat-card-content>
+        <app-receipt
+          [sale]="sale"
+          [clientName]="lastCompletedClientName() ?? undefined"
+          [cashierName]="authService.currentUser()?.fullName"
+        ></app-receipt>
+      </mat-card-content>
+      <mat-card-actions class="receipt-actions">
+        <button mat-flat-button color="primary" type="button" (click)="printReceipt()">
+          <mat-icon>print</mat-icon>
+          Imprimer le ticket
+        </button>
+        <button mat-stroked-button type="button" (click)="dismissReceipt()">
+          Nouvelle vente
+        </button>
+      </mat-card-actions>
+    </mat-card>
+  </div>
+
+  <div class="print-only receipt-print-area">
+    <app-receipt
+      [sale]="sale"
+      [clientName]="lastCompletedClientName() ?? undefined"
+      [cashierName]="authService.currentUser()?.fullName"
+    ></app-receipt>
+  </div>
+}

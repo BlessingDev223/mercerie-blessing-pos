@@ -32,6 +32,12 @@ export interface SaleLine {
 
   /** Calculé côté client pour affichage instantané, revalidé côté serveur à la validation */
   lineTotal: number;
+
+  /** Quantité déjà remboursée (avoir) sur cette ligne */
+  refundedQuantity?: number;
+
+  /** Prix de revient figé au moment de la vente */
+  costPrice?: number;
 }
 
 /**

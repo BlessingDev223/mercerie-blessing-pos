@@ -1,0 +1,80 @@
+.receipt {
+  font-family: 'Courier New', monospace;
+  color: #000;
+  background: #fff;
+  width: 300px;
+  margin: 0 auto;
+  padding: 12px;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.receipt-header {
+  text-align: center;
+  border-bottom: 1px dashed #000;
+  padding-bottom: 8px;
+  margin-bottom: 8px;
+}
+
+.receipt-header h2 {
+  margin: 0 0 4px;
+  font-size: 16px;
+}
+
+.receipt-header p {
+  margin: 1px 0;
+}
+
+.receipt-lines {
+  width: 100%;
+  border-collapse: collapse;
+  margin-bottom: 8px;
+}
+
+.receipt-lines th,
+.receipt-lines td {
+  text-align: left;
+  padding: 2px 0;
+  vertical-align: top;
+  font-size: 11px;
+}
+
+.receipt-lines th:not(:first-child),
+.receipt-lines td:not(:first-child) {
+  text-align: right;
+  white-space: nowrap;
+  padding-left: 4px;
+}
+
+.refunded {
+  display: block;
+  font-style: italic;
+}
+
+.receipt-totals {
+  border-top: 1px dashed #000;
+  padding-top: 6px;
+}
+
+.receipt-totals p,
+.receipt-payments p {
+  margin: 2px 0;
+}
+
+.receipt-totals .total {
+  font-weight: 700;
+  font-size: 14px;
+}
+
+.receipt-payments {
+  border-top: 1px dashed #000;
+  margin-top: 6px;
+  padding-top: 6px;
+}
+
+.thanks {
+  text-align: center;
+  margin-top: 10px;
+  border-top: 1px dashed #000;
+  padding-top: 6px;
+}

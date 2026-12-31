@@ -1,4 +1,5 @@
 import { Component, OnInit, inject, signal, computed } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Subject, debounceTime, distinctUntilChanged, switchMap, of } from 'rxjs';
@@ -10,17 +11,17 @@ import { MatListModule } from '@angular/material/list';
 import { MatBadgeModule } from '@angular/material/badge';
 import { MatTabsModule } from '@angular/material/tabs';
 import { MatTooltipModule } from '@angular/material/tooltip';
+import { MatCardModule } from '@angular/material/card';
 import { MatDialog } from '@angular/material/dialog';
+import { ReceiptComponent } from '@shared/components/receipt/receipt.component';
 import { ChangePasswordDialogComponent } from '@shared/components/change-password-dialog/change-password-dialog.component';
 
 import { ProductService } from '@core/services/product.service';
 import { SaleService } from '@core/services/sale.service';
 import { AuthService } from '@core/services/auth.service';
 import { ClientService } from '@core/services/client.service';
-import { OfflineSaleService } from '../../services/offline-sale.service';
-import { ConnectivityService } from '../../services/connectivity.service';
 import { ProductSearchResult } from '@core/models/product.model';
-import { PaymentMethod, PaymentSplit, Sale, SaleLine, SaleUpsertDto } from '@core/models/sale.model';
+import { PaymentSplit, Sale, SaleLine, SaleUpsertDto } from '@core/models/sale.model';
 import { Client } from '@core/models/client.model';
 
 /**
@@ -30,7 +31,6 @@ import { Client } from '@core/models/client.model';
  * - Calcul dynamique du prix pour les articles vendus à la découpe (quantités décimales)
  * - Mise en attente de ticket
  * - Paiement multi-modal (paiement fractionné)
- * - Fallback offline transparent via OfflineSaleService (CDC 4.2)
  */
 @Component({
   selector: 'app-register',
@@ -46,6 +46,9 @@ import { Client } from '@core/models/client.model';
     MatBadgeModule,
     MatTabsModule,
     MatTooltipModule,
+    MatCardModule,
+    RouterLink,
+    ReceiptComponent,
   ],
   templateUrl: './register.component.html',
   styleUrl: './register.component.scss',
@@ -53,12 +56,9 @@ import { Client } from '@core/models/client.model';
 export class RegisterComponent implements OnInit {
   private readonly productService = inject(ProductService);
   private readonly saleService = inject(SaleService);
-  private readonly authService = inject(AuthService);
+  readonly authService = inject(AuthService);
   private readonly clientService = inject(ClientService);
-  private readonly offlineSaleService = inject(OfflineSaleService);
   private readonly dialog = inject(MatDialog);
-  readonly connectivity = inject(ConnectivityService);
-  readonly offlineSale = inject(OfflineSaleService);
 
   private readonly searchTerm$ = new Subject<string>();
   private readonly clientSearchTerm$ = new Subject<string>();
@@ -67,9 +67,11 @@ export class RegisterComponent implements OnInit {
   readonly searchResults = signal<ProductSearchResult[]>([]);
   readonly cartLines = signal<SaleLine[]>([]);
   readonly heldSales = signal<Sale[]>([]);
-  readonly payments = signal<PaymentSplit[]>([]);
+  readonly amountPaidInput = signal<number | null>(null);
   readonly processing = signal(false);
   readonly saleError = signal<string | null>(null);
+  readonly lastCompletedSale = signal<Sale | null>(null);
+  readonly lastCompletedClientName = signal<string | null>(null);
   /** Ticket en attente actuellement repris dans le panier (à annuler après encaissement). */
   readonly heldSaleId = signal<string | null>(null);
 
@@ -83,8 +85,25 @@ export class RegisterComponent implements OnInit {
   readonly subtotal = computed(() =>
     this.cartLines().reduce((sum, line) => sum + line.lineTotal, 0),
   );
-  readonly totalPaid = computed(() => this.payments().reduce((sum, p) => sum + p.amount, 0));
-  readonly remainingToPay = computed(() => Math.max(0, this.subtotal() - this.totalPaid()));
+  /** Champ vide = encaissement de la totalité ; montant saisi = paiement partiel. */
+  readonly totalPaid = computed(() => {
+    const entered = this.amountPaidInput();
+    if (entered === null) return this.subtotal();
+    return Math.min(Math.max(0, this.roundCurrency(Number(entered) || 0)), this.subtotal());
+  });
+  readonly remainingToPay = computed(() => Math.max(0, this.roundCurrency(this.subtotal() - this.totalPaid())));
+  readonly amountPaidError = computed(() => {
+    const entered = this.amountPaidInput();
+    if (entered === null) return null;
+    const value = Number(entered);
+    if (!Number.isFinite(value) || value < 0) {
+      return 'Le montant payé doit être un nombre positif.';
+    }
+    if (value > this.subtotal() + 0.009) {
+      return `Le montant payé ne peut pas dépasser le total (${this.subtotal()} F CFA).`;
+    }
+    return null;
+  });
 
   /**
    * Module Dettes / Restes dus : une vente peut être finalisée avec un reste
@@ -93,12 +112,17 @@ export class RegisterComponent implements OnInit {
    */
   readonly isCreditSale = computed(() => this.remainingToPay() > 0 && this.selectedClient() !== null);
   readonly canCompleteSale = computed(
-    () => this.cartLines().length > 0 && (this.remainingToPay() === 0 || this.selectedClient() !== null),
+    () =>
+      this.cartLines().length > 0 &&
+      this.amountPaidError() === null &&
+      (this.remainingToPay() === 0 || this.selectedClient() !== null),
   );
+  readonly salePayments = computed<PaymentSplit[]>(() => {
+    const paid = this.totalPaid();
+    return paid > 0 ? [{ method: 'CASH', amount: paid }] : [];
+  });
 
   ngOnInit(): void {
-    this.connectivity.init();
-
     this.searchTerm$
       .pipe(
         debounceTime(200),
@@ -128,11 +152,6 @@ export class RegisterComponent implements OnInit {
     this.clientSearchTerm$.next(value);
   }
 
-  /** Force une tentative de synchronisation des ventes en attente (bouton manuel) */
-  syncNow(): void {
-    this.connectivity.syncNow();
-  }
-
   openChangePassword(): void {
     this.dialog.open(ChangePasswordDialogComponent, { width: '420px' });
   }
@@ -149,6 +168,15 @@ export class RegisterComponent implements OnInit {
 
   clearSelectedClient(): void {
     this.selectedClient.set(null);
+  }
+
+  onAmountPaidChange(value: number | string | null): void {
+    if (value === null || value === undefined || String(value) === '') {
+      this.amountPaidInput.set(null);
+      return;
+    }
+    const parsed = Number(value);
+    this.amountPaidInput.set(Number.isFinite(parsed) ? parsed : null);
   }
 
   addToCart(result: ProductSearchResult, quantity = 1): void {
@@ -182,16 +210,6 @@ export class RegisterComponent implements OnInit {
     this.cartLines.update((lines) => lines.filter((line) => line.id !== lineId));
   }
 
-  addPayment(method: PaymentMethod): void {
-    const amount = this.remainingToPay();
-    if (amount <= 0) return;
-    this.payments.update((payments) => [...payments, { method, amount }]);
-  }
-
-  removePayment(index: number): void {
-    this.payments.update((payments) => payments.filter((_, i) => i !== index));
-  }
-
   /** Mise en attente : gèle le ticket en cours pour encaisser un autre client (CDC 2.2) */
   holdCurrentSale(): void {
     if (this.cartLines().length === 0) return;
@@ -212,7 +230,7 @@ export class RegisterComponent implements OnInit {
         }
         this.resetCart();
       },
-      error: (err) => this.handleSaleError(err, dto),
+      error: (err) => this.handleSaleError(err),
     });
   }
 
@@ -220,7 +238,8 @@ export class RegisterComponent implements OnInit {
     this.heldSaleId.set(sale.id);
     // Les ids de lignes sont purement locaux côté UI ; le serveur génère les siens.
     this.cartLines.set(sale.lines.map((line) => ({ ...line, id: crypto.randomUUID() })));
-    this.payments.set(sale.payments);
+    const paid = this.roundCurrency(sale.payments.reduce((sum, p) => sum + Number(p.amount), 0));
+    this.amountPaidInput.set(paid > 0 ? paid : null);
 
     if (sale.clientId) {
       this.clientService.getById(sale.clientId).subscribe((client) => this.selectedClient.set(client));
@@ -252,16 +271,13 @@ export class RegisterComponent implements OnInit {
     this.processing.set(true);
     this.saleError.set(null);
     const dto = this.buildSaleDto('COMPLETED');
-
-    if (!this.connectivity.isOnline()) {
-      this.queueOffline(dto);
-      return;
-    }
-
     const heldId = this.heldSaleId();
+    const clientName = this.selectedClient()?.fullName ?? null;
     this.saleService.complete(dto).subscribe({
-      next: () => {
+      next: (sale) => {
         this.processing.set(false);
+        this.lastCompletedSale.set(sale);
+        this.lastCompletedClientName.set(clientName);
         if (heldId) {
           this.saleService.cancelHeld(heldId).subscribe({
             next: () => this.refreshHeldSales(),
@@ -270,41 +286,25 @@ export class RegisterComponent implements OnInit {
         }
         this.resetCart();
       },
-      error: (err) => this.handleSaleError(err, dto),
+      error: (err) => this.handleSaleError(err),
     });
   }
 
-  /**
-   * IMPORTANT : ne bascule en file offline QUE pour une vraie coupure réseau
-   * (status 0 = requête n'ayant jamais atteint le serveur). Une erreur métier
-   * (400, 401, 409...) signifie que le serveur A répondu — il faut alors
-   * montrer l'erreur au caissier, PAS mettre la vente en file d'attente locale
-   * en silence (elle resterait bloquée indéfiniment sans que personne ne le sache).
-   */
-  private handleSaleError(err: unknown, dto: SaleUpsertDto): void {
-    if (this.isNetworkError(err)) {
-      this.queueOffline(dto);
-      return;
-    }
+  dismissReceipt(): void {
+    this.lastCompletedSale.set(null);
+    this.lastCompletedClientName.set(null);
+  }
 
+  printReceipt(): void {
+    setTimeout(() => window.print(), 0);
+  }
+
+  private handleSaleError(err: unknown): void {
     this.processing.set(false);
     const message = (err as { error?: { message?: string | string[] } })?.error?.message;
     this.saleError.set(
       Array.isArray(message) ? message.join(' ') : message ?? "Erreur lors de l'enregistrement de la vente.",
     );
-  }
-
-  private isNetworkError(err: unknown): boolean {
-    const status = (err as { status?: number })?.status;
-    // status 0 (ou absent) = la requête n'a jamais atteint le serveur (CORS, DNS, serveur éteint...)
-    return status === 0 || status === undefined;
-  }
-
-  private queueOffline(dto: SaleUpsertDto): void {
-    this.offlineSaleService.queueSale(dto).then(() => {
-      this.processing.set(false);
-      this.resetCart();
-    });
   }
 
   private buildSaleDto(status: 'HELD' | 'COMPLETED'): SaleUpsertDto {
@@ -313,9 +313,9 @@ export class RegisterComponent implements OnInit {
       cashierId: this.authService.currentUser()?.id ?? '',
       clientId: this.selectedClient()?.id,
       lines: this.cartLines(),
-      payments: this.payments(),
+      payments: status === 'HELD' ? [] : this.salePayments(),
       status,
-      createdOffline: !this.connectivity.isOnline(),
+      createdOffline: false,
       clientGeneratedId: crypto.randomUUID(),
     };
   }
@@ -326,7 +326,7 @@ export class RegisterComponent implements OnInit {
 
   private resetCart(): void {
     this.cartLines.set([]);
-    this.payments.set([]);
+    this.amountPaidInput.set(null);
     this.selectedClient.set(null);
     this.heldSaleId.set(null);
   }

@@ -8,8 +8,11 @@ import { MatSelectModule } from '@angular/material/select';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatCardModule } from '@angular/material/card';
+import { MatCheckboxModule } from '@angular/material/checkbox';
 import { ProductService } from '@core/services/product.service';
+import { StockService } from '@core/services/stock.service';
 import { SellingUnit } from '@core/models/product.model';
+import { Supplier } from '@core/models/stock.model';
 
 /**
  * Formulaire de création/édition produit.
@@ -29,6 +32,7 @@ import { SellingUnit } from '@core/models/product.model';
     MatButtonModule,
     MatIconModule,
     MatCardModule,
+    MatCheckboxModule,
   ],
   templateUrl: './product-form.component.html',
   styleUrl: './product-form.component.scss',
@@ -36,11 +40,13 @@ import { SellingUnit } from '@core/models/product.model';
 export class ProductFormComponent implements OnInit {
   private readonly fb = inject(FormBuilder);
   private readonly productService = inject(ProductService);
+  private readonly stockService = inject(StockService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
 
   readonly isEditMode = signal(false);
   readonly saving = signal(false);
+  readonly suppliers = signal<Supplier[]>([]);
 
   readonly form: FormGroup = this.fb.group({
     name: ['', Validators.required],
@@ -61,14 +67,13 @@ export class ProductFormComponent implements OnInit {
   }
 
   ngOnInit(): void {
+    this.stockService.listSuppliers().subscribe((suppliers) => this.suppliers.set(suppliers));
     const productId = this.route.snapshot.paramMap.get('id');
     if (productId) {
       this.isEditMode.set(true);
-      this.productService.getById(productId).subscribe((product) => {
+      this.productService.getById(productId, true).subscribe((product) => {
         this.form.patchValue(product);
-        product.variants
-          .filter((variant) => variant.active)
-          .forEach((variant) => this.variants.push(this.buildVariantGroup(variant)));
+        product.variants.forEach((variant) => this.variants.push(this.buildVariantGroup(variant)));
       });
     } else {
       this.addVariant();
@@ -127,6 +132,9 @@ export class ProductFormComponent implements OnInit {
     eanCode?: string;
     unitPrice: number;
     stockQuantity: number;
+    supplierId?: string;
+    costPrice?: number;
+    active: boolean;
     stockThresholds: { minThreshold: number; criticalThreshold: number };
     attributes: { attributeName: string; value: string; manufacturerCode?: string }[];
   }): FormGroup {
@@ -135,7 +143,13 @@ export class ProductFormComponent implements OnInit {
       internalReference: [existing?.internalReference ?? '', Validators.required],
       eanCode: [existing?.eanCode ?? ''],
       unitPrice: [existing?.unitPrice ?? 0, [Validators.required, Validators.min(0)]],
-      stockQuantity: [existing?.stockQuantity ?? 0, [Validators.required, Validators.min(0)]],
+      costPrice: [existing?.costPrice ?? 0, [Validators.min(0)]],
+      stockQuantity: this.fb.control(
+        { value: existing?.stockQuantity ?? 0, disabled: !!existing },
+        [Validators.required, Validators.min(0)],
+      ),
+      supplierId: [existing?.supplierId ?? ''],
+      active: [existing ? existing.active : true],
       stockThresholds: this.fb.group({
         minThreshold: [existing?.stockThresholds?.minThreshold ?? 5],
         criticalThreshold: [existing?.stockThresholds?.criticalThreshold ?? 2],

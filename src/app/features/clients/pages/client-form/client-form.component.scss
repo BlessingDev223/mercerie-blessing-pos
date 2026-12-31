@@ -37,19 +37,57 @@
   margin-top: 0;
 }
 
+.debt-list {
+  display: flex;
+  flex-direction: column;
+}
+
 .debt-item {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 0;
   border-bottom: 1px solid #eee;
+}
+
+.debt-item:last-child {
+  border-bottom: none;
+}
+
+.debt-info {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.debt-title {
+  font-weight: 500;
+}
+
+.debt-detail {
+  font-size: 0.9rem;
+  color: rgba(0, 0, 0, 0.7);
+}
+
+.debt-remaining {
+  color: #c62828;
+  font-size: 1.05rem;
 }
 
 .payment-input-group {
   display: flex;
   align-items: center;
   gap: 8px;
+  width: 100%;
 }
 
 .payment-input {
-  width: 110px;
-  padding: 4px 8px;
+  flex: 1;
+  min-width: 0;
+  padding: 8px;
+  border: 1px solid #bbb;
+  border-radius: 4px;
+  font-size: 1rem;
 }
 
 .error {

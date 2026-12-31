@@ -2,6 +2,7 @@ export type UserRole = 'ADMIN' | 'CASHIER';
 
 export interface User {
   id: string;
+  username: string;
   email: string;
   fullName: string;
   role: UserRole;
@@ -15,7 +16,7 @@ export interface AuthResponse {
 }
 
 export interface LoginDto {
-  email: string;
+  username: string;
   password: string;
 }
 

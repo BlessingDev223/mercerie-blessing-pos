@@ -11,8 +11,8 @@ export class ProductService {
     return this.api.get<Product[]>('products');
   }
 
-  getById(id: string): Observable<Product> {
-    return this.api.get<Product>(`products/${id}`);
+  getById(id: string, includeInactive = false): Observable<Product> {
+    return this.api.get<Product>(`products/${id}`, includeInactive ? { includeInactive: 'true' } : undefined);
   }
 
   create(dto: ProductUpsertDto): Observable<Product> {

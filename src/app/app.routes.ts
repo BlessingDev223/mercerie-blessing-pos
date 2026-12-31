@@ -30,15 +30,22 @@ export const routes: Routes = [
       { path: '', redirectTo: 'catalog', pathMatch: 'full' },
       {
         path: 'catalog',
+        canActivate: [roleGuard(['ADMIN'])],
         loadChildren: () => import('./features/catalog/catalog.routes').then((m) => m.CATALOG_ROUTES),
       },
       {
         path: 'stock',
+        canActivate: [roleGuard(['ADMIN'])],
         loadChildren: () => import('./features/stock/stock.routes').then((m) => m.STOCK_ROUTES),
       },
       {
         path: 'clients',
         loadChildren: () => import('./features/clients/clients.routes').then((m) => m.CLIENTS_ROUTES),
+      },
+      {
+        path: 'sales',
+        canActivate: [roleGuard(['ADMIN'])],
+        loadChildren: () => import('./features/sales/sales.routes').then((m) => m.SALES_ROUTES),
       },
       {
         // Protégé ADMIN uniquement (CDC 4.3 : écrans stats interdits au caissier)

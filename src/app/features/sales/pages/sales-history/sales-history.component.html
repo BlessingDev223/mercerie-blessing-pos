@@ -1,0 +1,140 @@
+<div class="screen-only">
+  <div class="page-header">
+    <h1>Ventes &amp; Remboursements</h1>
+    <mat-form-field appearance="outline" class="search-field">
+      <mat-label>Rechercher (ticket, client, date, statut)</mat-label>
+      <input matInput [ngModel]="searchQuery()" (ngModelChange)="onSearch($event)" />
+      <mat-icon matSuffix>search</mat-icon>
+    </mat-form-field>
+  </div>
+
+  @if (errorMessage()) {
+    <p class="message error">{{ errorMessage() }}</p>
+  }
+  @if (successMessage()) {
+    <p class="message success">{{ successMessage() }}</p>
+  }
+
+  @if (loading()) {
+    <mat-spinner diameter="36"></mat-spinner>
+  } @else if (filteredSales().length === 0) {
+    <p>Aucune vente trouvée.</p>
+  } @else {
+    <table class="history-table">
+      <thead>
+        <tr>
+          <th>Ticket</th>
+          <th>Date</th>
+          <th>Client</th>
+          <th>Caissier</th>
+          <th>Total</th>
+          <th>Payé</th>
+          <th>Reste dû</th>
+          <th>Statut</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (sale of filteredSales(); track sale.id) {
+          <tr [class.selected]="selectedSale()?.id === sale.id">
+            <td>#{{ sale.id.slice(0, 8).toUpperCase() }}</td>
+            <td>{{ dateLabel(sale) }}</td>
+            <td>{{ clientNameOf(sale) }}</td>
+            <td>{{ cashierNameOf(sale) }}</td>
+            <td>{{ sale.total }} F CFA</td>
+            <td>{{ sale.totalPaid }} F CFA</td>
+            <td>{{ sale.amountDue }} F CFA</td>
+            <td>{{ statusLabel(sale.status) }}</td>
+            <td>
+              <button mat-stroked-button type="button" (click)="selectSale(sale)">
+                <mat-icon>receipt_long</mat-icon>
+                Détail
+              </button>
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  }
+
+  @if (selectedSale(); as sale) {
+    <mat-card class="detail-card">
+      <mat-card-header>
+        <mat-card-title>
+          Ticket #{{ sale.id.slice(0, 8).toUpperCase() }} — {{ statusLabel(sale.status) }}
+        </mat-card-title>
+        <button mat-icon-button type="button" (click)="closeDetail()">
+          <mat-icon>close</mat-icon>
+        </button>
+      </mat-card-header>
+      <mat-card-content>
+        <div class="detail-meta">
+          <span>Date : {{ dateLabel(sale) }}</span>
+          <span>Client : {{ clientNameOf(sale) }}</span>
+          <span>Caissier : {{ cashierNameOf(sale) }}</span>
+        </div>
+
+        <table class="lines-table">
+          <thead>
+            <tr>
+              <th>Article</th>
+              <th>Qté vendue</th>
+              <th>Déjà remboursé</th>
+              <th>P.U.</th>
+              <th>Total ligne</th>
+              <th>Qté à rembourser</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (line of sale.lines; track line.id) {
+              <tr>
+                <td>{{ line.label }}</td>
+                <td>{{ line.quantity }}</td>
+                <td>{{ line.refundedQuantity ?? 0 }}</td>
+                <td>{{ line.unitPrice }} F CFA</td>
+                <td>{{ line.lineTotal }} F CFA</td>
+                <td>
+                  @if (canRefund(sale) && remainingRefundable(line) > 0) {
+                    <input
+                      class="qty-input"
+                      type="number"
+                      min="0"
+                      step="0.01"
+                      [max]="remainingRefundable(line)"
+                      [ngModel]="refundQty[line.id]"
+                      (ngModelChange)="setRefundQty(line.id, $event)"
+                    />
+                    <small>/ {{ remainingRefundable(line) }}</small>
+                  } @else {
+                    <span>—</span>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+
+        <div class="detail-actions">
+          <button mat-flat-button color="warn" type="button" [disabled]="!canRefund(sale) || refunding()" (click)="refundSelected()">
+            <mat-icon>assignment_return</mat-icon>
+            Rembourser la sélection
+          </button>
+          <button mat-stroked-button type="button" (click)="printReceipt()">
+            <mat-icon>print</mat-icon>
+            Réimprimer le ticket
+          </button>
+        </div>
+      </mat-card-content>
+    </mat-card>
+  }
+</div>
+
+@if (selectedSale(); as sale) {
+  <div class="print-only">
+    <app-receipt
+      [sale]="sale"
+      [clientName]="clientNameOf(sale)"
+      [cashierName]="cashierNameOf(sale)"
+    ></app-receipt>
+  </div>
+}

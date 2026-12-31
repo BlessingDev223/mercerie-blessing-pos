@@ -4,13 +4,15 @@ import { ApiService } from './api.service';
 import { User, UserRole } from '@core/models/user.model';
 
 export interface CreateUserDto {
-  email: string;
+  username: string;
+  email?: string;
   password: string;
   fullName: string;
   role: UserRole;
 }
 
 export interface UpdateUserDto {
+  username?: string;
   fullName?: string;
   role?: UserRole;
   active?: boolean;

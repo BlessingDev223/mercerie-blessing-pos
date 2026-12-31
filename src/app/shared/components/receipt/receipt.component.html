@@ -1,0 +1,63 @@
+<div class="receipt">
+  <div class="receipt-header">
+    <h2>Mercerie Blessing</h2>
+    <p>Ticket #{{ shortId(sale.id) }}</p>
+    <p>{{ dateLabel(sale) }}</p>
+    @if (clientName) {
+      <p>Client : {{ clientName }}</p>
+    }
+    @if (cashierName) {
+      <p>Caissier : {{ cashierName }}</p>
+    }
+  </div>
+
+  <table class="receipt-lines">
+    <thead>
+      <tr>
+        <th>Article</th>
+        <th>Qté</th>
+        <th>P.U.</th>
+        <th>Total</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (line of sale.lines; track line.id) {
+        <tr>
+          <td>
+            {{ line.label }}
+            @if (line.refundedQuantity && line.refundedQuantity > 0) {
+              <small class="refunded">(remboursé : {{ line.refundedQuantity }})</small>
+            }
+          </td>
+          <td>{{ line.quantity }}</td>
+          <td>{{ line.unitPrice }}</td>
+          <td>{{ line.lineTotal }}</td>
+        </tr>
+      }
+    </tbody>
+  </table>
+
+  <div class="receipt-totals">
+    <p>Sous-total : {{ sale.subtotal }} F CFA</p>
+    @if (sale.totalDiscount && sale.totalDiscount > 0) {
+      <p>Remise : {{ sale.totalDiscount }} F CFA</p>
+    }
+    <p class="total">Total : {{ sale.total }} F CFA</p>
+    <p>Payé : {{ sale.totalPaid }} F CFA</p>
+    @if (sale.amountDue && sale.amountDue > 0) {
+      <p>Reste dû : {{ sale.amountDue }} F CFA</p>
+    }
+    <p>Statut : {{ statusLabel(sale.status) }}</p>
+  </div>
+
+  @if (sale.payments.length > 0) {
+    <div class="receipt-payments">
+      <strong>Règlements</strong>
+      @for (payment of sale.payments; track $index) {
+        <p>{{ paymentLabel(payment.method) }} : {{ payment.amount }} F CFA</p>
+      }
+    </div>
+  }
+
+  <p class="thanks">Merci de votre visite !</p>
+</div>

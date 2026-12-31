@@ -14,4 +14,75 @@
 .nav-actions {
   display: flex;
   gap: 8px;
+  flex-wrap: wrap;
+}
+
+.section-card {
+  margin-bottom: 16px;
+}
+
+.order-block {
+  padding: 12px 0;
+  border-bottom: 1px solid #e0e0e0;
+}
+
+.order-block:last-child {
+  border-bottom: none;
+}
+
+.order-header {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.order-header .status {
+  color: rgba(0, 0, 0, 0.6);
+  font-size: 0.9rem;
+}
+
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.data-table th,
+.data-table td {
+  padding: 6px 8px;
+  border-bottom: 1px solid #e0e0e0;
+  text-align: left;
+  font-size: 0.9rem;
+  vertical-align: top;
+}
+
+.data-table th {
+  font-weight: 600;
+  background: #fafafa;
+}
+
+.qty-input {
+  width: 90px;
+}
+
+.order-actions {
+  margin-top: 8px;
+  display: flex;
+  justify-content: flex-end;
+}
+
+.message {
+  padding: 8px 12px;
+  border-radius: 4px;
+}
+
+.message.error {
+  background: #ffebee;
+  color: #c62828;
+}
+
+.message.success {
+  background: #e8f5e9;
+  color: #2e7d32;
 }

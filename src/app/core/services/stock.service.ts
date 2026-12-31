@@ -49,14 +49,25 @@ export class StockService {
     return this.api.delete<void>(`suppliers/${id}`);
   }
 
-  // --- Commandes automatiques ---
+  // --- Commandes fournisseurs ---
 
   listSuggestedOrders(): Observable<PurchaseOrder[]> {
     return this.api.get<PurchaseOrder[]>('purchase-orders/suggested');
   }
 
+  listOrders(): Observable<PurchaseOrder[]> {
+    return this.api.get<PurchaseOrder[]>('purchase-orders');
+  }
+
   confirmOrder(orderId: string): Observable<PurchaseOrder> {
     return this.api.patch<PurchaseOrder>(`purchase-orders/${orderId}`, { status: 'SENT' });
+  }
+
+  receiveOrder(
+    orderId: string,
+    lines: { variantId: string; quantity: number }[],
+  ): Observable<PurchaseOrder> {
+    return this.api.patch<PurchaseOrder>(`purchase-orders/${orderId}/receive`, { lines });
   }
 
   // --- Inventaires ---
