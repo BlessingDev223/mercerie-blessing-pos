@@ -16,11 +16,11 @@
         <mat-icon matListItemIcon>people</mat-icon>
         <span matListItemTitle>Clients</span>
       </a>
+      <a mat-list-item routerLink="/sales" routerLinkActive="active-link">
+        <mat-icon matListItemIcon>receipt_long</mat-icon>
+        <span matListItemTitle>Ventes &amp; remboursements</span>
+      </a>
       @if (authService.isAdmin()) {
-        <a mat-list-item routerLink="/sales" routerLinkActive="active-link">
-          <mat-icon matListItemIcon>receipt_long</mat-icon>
-          <span matListItemTitle>Ventes &amp; remboursements</span>
-        </a>
         <a mat-list-item routerLink="/stats" routerLinkActive="active-link">
           <mat-icon matListItemIcon>bar_chart</mat-icon>
           <span matListItemTitle>Statistiques</span>

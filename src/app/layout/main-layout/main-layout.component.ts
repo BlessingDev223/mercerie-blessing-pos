@@ -14,8 +14,9 @@ import { AuthService } from '@core/services/auth.service';
 /**
  * Layout de l'interface d'administration/back-office.
  * Les entrées "Statistiques" et "Administration" ne sont affichées que pour
- * le rôle ADMIN (défense en profondeur : le routage est déjà protégé par
- * roleGuard, ceci évite en plus d'afficher un lien menant à un accès refusé).
+ * le rôle ADMIN. "Ventes & remboursements" est accessible aux caissiers et
+ * aux administrateurs (défense en profondeur : le routage est déjà protégé
+ * par roleGuard).
  */
 @Component({
   selector: 'app-main-layout',

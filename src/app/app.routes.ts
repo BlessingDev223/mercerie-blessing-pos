@@ -44,7 +44,7 @@ export const routes: Routes = [
       },
       {
         path: 'sales',
-        canActivate: [roleGuard(['ADMIN'])],
+        canActivate: [roleGuard(['ADMIN', 'CASHIER'])],
         loadChildren: () => import('./features/sales/sales.routes').then((m) => m.SALES_ROUTES),
       },
       {
