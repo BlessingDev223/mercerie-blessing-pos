@@ -1,76 +1,118 @@
-# Mercerie Blessing — Squelette Angular (Phase 1)
+# Mercerie Blessing — POS desktop Angular + Electron
 
-Squelette du frontend Angular pour le projet ERP/POS Mercerie, conforme au cahier des charges v2.0.
-Stack : **Angular 18 (standalone components)** + **Angular Material** + **RxJS** + **NestJS (REST)** côté backend + **PostgreSQL**.
+Application de caisse et de gestion pour **Mercerie Blessing**. Interface **Angular 18** (composants standalone + Angular Material) empaquetée avec **Electron**, avec l'API NestJS et la base SQLite embarquées pour un fonctionnement local et hors-ligne.
 
-## Installation
+- Dépôt POS : https://github.com/BlessingDev223/mercerie-blessing-pos
+- Dépôt API : https://github.com/BlessingDev223/mercerie-blessing-api
 
-```bash
-npm install
-npm start          # dev server sur http://localhost:4200
-npm run build:prod # build de production (AOT, activation du Service Worker)
+## Fonctionnalités
+
+- **Caisse tactile** : recherche produit prédictive, tickets en attente, remise, paiement total ou partiel, vente à crédit avec client obligatoire.
+- **Clients et dettes** : fiche client, fidélité, reste dû, historique des dettes et enregistrement des versements.
+- **Ventes et remboursements** : historique des tickets, remboursement total ou partiel par ligne, mise à jour du stock, de la dette et de la fidélité.
+- **Catalogue** : produits, variantes, prix, seuils de stock et impression d'étiquettes avec code-barres.
+- **Stock** : vue d'ensemble, mouvements, fournisseurs, commandes fournisseurs suggérées et inventaires.
+- **Statistiques (admin)** : tableaux de bord quotidien/hebdomadaire/mensuel et activité par compte utilisateur (ventes, dettes, encaissements, remboursements).
+- **Administration (admin)** : comptes utilisateurs, rôles et sauvegardes locales/externes avec restauration.
+- **Desktop hors-ligne** : l'API et l'interface tournent localement dans Electron ; aucune connexion Internet n'est requise.
+
+## Installation et développement
+
+Prérequis : **Node.js 20+**, npm, et pour le desktop le dépôt `mercerie-api` placé à côté de `mercerie-pos` :
+
+```text
+mercerie_dev/
+├── mercerie-api/
+└── mercerie-pos/
 ```
 
-L'URL de l'API NestJS se configure dans `src/environments/environment.ts` (dev) et
-`environment.prod.ts` (prod) — clé `apiUrl`.
+```bash
+npm install          # installe aussi Electron via postinstall
+npm start            # interface de développement sur http://localhost:4200
+npm run build:prod   # build de production Angular
+```
+
+En développement web, l'API NestJS doit être démarrée séparément (`mercerie-api` sur `http://localhost:3000/api/v1`, configuré dans `src/environments/environment.ts`).
+
+## Application desktop
+
+```bash
+npm run desktop:prepare     # compile l'API + le build Angular dans desktop-staging/
+npm run desktop:run         # prépare puis lance l'application Electron
+npm run desktop:package     # paquet non installable dans release-desktop/
+npm run desktop:dist:linux  # AppImage + .deb
+npm run desktop:dist:win    # installateur NSIS Windows
+```
+
+Artefacts générés dans `release-desktop/` :
+
+- `Mercerie Blessing-1.0.0.AppImage`
+- `mercerie-pos_1.0.0_amd64.deb`
+- `Mercerie-Blessing-Setup-1.0.0.exe`
+
+Installation du paquet Debian :
+
+```bash
+sudo dpkg -i release-desktop/mercerie-pos_1.0.0_amd64.deb
+```
+
+Au démarrage, Electron lance l'API NestJS embarquée sur `127.0.0.1` avec un port libre, génère les secrets JWT locaux et affiche l'interface Angular servie par la même API. Les données sont stockées dans le dossier utilisateur de l'application (`mercerie.sqlite`, `backups/`, `desktop-secrets.json`).
 
 ## Architecture
 
-```
+```text
+electron/
+├── main.cjs                 Démarrage de l'API embarquée, fenêtre, sauvegardes, IPC
+└── preload.cjs              API desktop exposée au renderer (sélection de dossier)
+
+scripts/
+├── prepare-desktop.cjs      Compile API + Angular et prépare desktop-staging/
+└── install-electron.cjs     Installation d'Electron
+
 src/app/
-├── core/                    Transverse : jamais importé par un feature en retour
-│   ├── models/              Interfaces TypeScript = contrat avec les DTO NestJS
-│   │   ├── product.model.ts   Product / ProductVariant / matrice de variantes
-│   │   ├── sale.model.ts      Sale / SaleLine / paiement multi-modal
-│   │   ├── stock.model.ts     StockMovement / PurchaseOrder / Inventaire
-│   │   ├── client.model.ts    Client / fidélité
-│   │   └── user.model.ts      User / rôles RBAC
-│   ├── services/             Un service par ressource API (ApiService = wrapper HttpClient)
-│   ├── guards/                authGuard, roleGuard(['ADMIN']) → RBAC déclaratif dans les routes
-│   └── interceptors/          authInterceptor → injection du Bearer JWT + logout sur 401
-│
-├── features/                 1 dossier = 1 domaine métier, toujours lazy-loaded
-│   ├── auth/                  Écran de connexion
-│   ├── catalog/                Gestion produits + matrice de variantes (FormArray imbriqué)
-│   ├── pos/                    Caisse tactile + offline (IndexedDB) + connectivité
-│   │   └── services/
-│   │       ├── offline-sale.service.ts   File d'attente IndexedDB (lib `idb`)
-│   │       └── connectivity.service.ts   Détection online/offline + sync auto
-│   ├── stock/                  Vue d'ensemble stock + propositions de commande auto
-│   ├── clients/                 Placeholder fidélité (Priorité 3)
-│   ├── stats/                   Dashboard (accès ADMIN uniquement)
-│   └── admin/                   Paramètres, comptes utilisateurs (accès ADMIN uniquement)
-│
-└── layout/
-    ├── main-layout/            Sidenav + navigation, pour le back-office
-    └── pos-layout/             Plein écran, sans navigation admin, pour la caisse
+├── core/
+│   ├── models/              Contrats TypeScript (produits, ventes, clients, dettes, stats...)
+│   ├── services/            ApiService, AuthService, SaleService, BackupService...
+│   ├── guards/              authGuard, roleGuard
+│   └── interceptors/        Injection du Bearer JWT + refresh/logout sur 401
+├── features/
+│   ├── auth/                Écran de connexion
+│   ├── pos/                 Caisse tactile
+│   ├── sales/               Historique des ventes + remboursements
+│   ├── clients/             Clients, dettes et versements
+│   ├── catalog/             Produits, variantes et étiquettes
+│   ├── stock/               Stock, fournisseurs, commandes, inventaires
+│   ├── stats/               Dashboard + activité des comptes
+│   └── admin/               Comptes utilisateurs + sauvegardes
+├── layout/
+│   ├── main-layout/         Navigation back-office
+│   └── pos-layout/          Caisse plein écran
+└── shared/                  Ticket, code-barres, changement de mot de passe
 ```
 
-## Choix d'architecture et lien avec le cahier des charges
+## Rôles et accès
 
-| Exigence CDC | Implémentation |
-|---|---|
-| 2.1 Matrice de variantes sur fiche unique | `Product` (parent) + `ProductVariant[]` avec `VariantAttribute[]` libres (extensible sans migration) |
-| 2.1 Vente à la découpe, décimales | `SellingUnit = 'PIECE' \| 'METRIC'`, quantités `number` décimales, stock normalisé en cm |
-| 2.2 Recherche prédictive en caisse | `ProductService.search()` + `debounceTime`/`switchMap` dans `RegisterComponent` |
-| 2.2 Mise en attente de ticket | `SaleService.hold()` + statut `Sale.status = 'HELD'` |
-| 2.2 Paiement fractionné | `PaymentSplit[]` sur `Sale`, boutons "+ Espèces / + Carte / + Avoir" |
-| 2.3 Seuils d'alerte + commandes auto | `StockThresholds` par variante, `StockService.listSuggestedOrders()` |
-| 4.1 Architecture modulaire | 1 feature = 1 dossier lazy-loaded, aucun couplage direct entre features |
-| 4.1 RxJS pour la réactivité | Signals + RxJS combinés (`computed()` pour les totaux caisse, `Subject` pour la recherche) |
-| 4.2 Mode offline PWA | `provideServiceWorker` (cache assets) + `OfflineSaleService` (IndexedDB, queue de ventes) + `ConnectivityService` (sync auto à la reconnexion) |
-| 4.3 RBAC | `authGuard` + `roleGuard(['ADMIN'])` sur les routes `/stats` et `/admin`, masquage des liens de nav pour un caissier |
+| Écran / action | ADMIN | CASHIER |
+|---|---|---|
+| Caisse (`/pos`) | Oui | Oui |
+| Clients et dettes | Oui | Oui |
+| Ventes et remboursements (`/sales`) | Oui | Oui |
+| Catalogue, stock | Oui | Non |
+| Statistiques (`/stats`, `/stats/accounts`) | Oui | Non |
+| Administration (`/admin`) | Oui | Non |
 
-## Ce qui reste à faire (prochaines étapes)
+Après connexion, le caissier est dirigé vers `/pos` et peut ouvrir **Clients** ou **Ventes & remboursements** depuis la navigation. Les routes et les endpoints API appliquent tous deux le contrôle de rôle.
 
-1. **Contrat d'API** : aligner précisément les DTO TypeScript (`core/models/`) avec les entités/DTO NestJS (TypeORM ou Prisma côté back).
-2. **Endpoints réels** : les chemins utilisés (`products`, `sales`, `stock/movements`, `auth/login`...) sont des conventions REST à confirmer avec l'équipe backend.
-3. **Recherche produit** : `ProductService.search()` suppose un endpoint de recherche full-text côté NestJS/PostgreSQL (`pg_trgm` ou équivalent) pour être réellement performant sur code couleur fabricant.
-4. **Impression des étiquettes/tickets** : non traité dans ce squelette (CDC 2.1 "génération de codes internes pour étiquettes").
-5. **Tests unitaires** (Jasmine/Karma déjà configurés) et **tests e2e** du parcours caisse offline.
-6. **Manifest PWA** (`manifest.webmanifest`) à créer pour une installation complète en PWA.
+## Persistance, sauvegardes et restauration
 
-## Note technique
+- La base SQLite est enregistrée de façon atomique à chaque modification.
+- Une sauvegarde locale est créée automatiquement chaque jour et peut être lancée manuellement depuis **Administration**.
+- L'administrateur peut choisir un dossier de sauvegarde externe (clé USB, disque externe, dossier synchronisé) ; les sauvegardes y sont copiées automatiquement.
+- La restauration depuis une sauvegarde locale ou externe est appliquée au redémarrage complet de l'application.
 
-`npm install`. Après extraction, lance `npm install` en local pour récupérer les dépendances
-listées dans `package.json`.
+## Limites connues / pistes
+
+- Les tests automatisés Angular (`npm test`) et les tests e2e ne sont pas encore fournis dans le dépôt.
+- Les paquets ne sont pas signés numériquement (pas de certificat de signature configuré).
+- L'icône par défaut d'Electron est utilisée en l'absence d'icône applicative personnalisée.
+- La recherche produit reste à optimiser côté API pour de très grands catalogues.
